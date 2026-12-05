@@ -121,7 +121,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=44; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=47; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -151,7 +151,7 @@ function drawArcherSprite(k,x,y,s,flash,t,u,aim,atk,c){
  ctx.restore();return true;}
 const artKey=(kind,ci,el)=>ci>=0?(CMDS[ci].el||null):(kind==='archer'?(el||'base'):null);
 const portrait=k=>k?`<img src="assets/archer_${k}.jpg?v=${ASSET_V}" style="width:3.4em;height:4.6em;object-fit:cover;object-position:50% 14%;border-radius:.6em;border:.1em solid rgba(255,255,255,.3);flex:none">`:'';
-const CMD_PRICE=[0,1500,3000,5000,8000,12000,17000,24000,32000,45000];
+const CMD_PRICE=[150,150,250,400,600,900,1300,1800,2500,3500]; // в диаманти
 const cmdUnlock=i=>i<=1?10:10+2*(i-1);
 const cmdMult=i=>2+0.6*i;
 const SLOTS=['weapon','armor','ring','boots','amulet'];
@@ -918,7 +918,7 @@ function addXp(x,msgs){
  while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;msgs.push('Ниво '+S.lvl+'! Отключват се нови неща.');
    for(const [k,u] of Object.entries(UNITS))if(u.unlock===S.lvl)msgs.push('Нов войник: '+u.name+'!');
    if(S.lvl===5)msgs.push('Отключени са подобрения за Рицари и Стрелци (меню Армия)!');
-   if(S.lvl===10){if(!S.owned.includes(0)){S.owned.push(0);S.sel=S.sel<0?0:S.sel;}msgs.push('Получаваш първия си командир: '+CMDS[0].n+'! Втори командир вече се продава.');}
+   if(S.lvl===10){msgs.push('Героите вече се продават в „Герои“ — първите струват '+CMD_PRICE[0]+' диаманта (диамантите се печелят бавно — до ниво 10 ще стигнат едва за първия).');}
    else CMDS.forEach((c,i)=>{if(i>1&&cmdUnlock(i)===S.lvl)msgs.push('Нов командир в магазина: '+c.n);});
    ITEM_UNLOCK.forEach((l,t)=>{if(l===S.lvl&&t>0)msgs.push('Нови предмети: '+ADJ[t][0]+' ниво на екипировката!');});
    if(S.lvl===10||S.lvl===20)msgs.push('Войниците се издигат в ранг: '+tierName(S.lvl)+'!');}
@@ -926,7 +926,7 @@ function addXp(x,msgs){
 function endBattle(win){
  if(!B||B.over)return;B.over=true;win=win===true;wake(false);
  const gb=heroSum('gold');
- const base=Math.round((B.wave*25+B.kills*3)*(win?1.6:1)*(1+.08*S.lvl)*(1+gb)),gold=Math.round(100*(1+gb)),dia=Math.round(base*.2);
+ const base=Math.round((B.wave*25+B.kills*3)*(win?1.6:1)*(1+.08*S.lvl)*(1+gb)),gold=Math.round(100*(1+gb)),dia=Math.max(1,Math.round((B.xpGain||0)*.0585));
  const xp=B.xpGain||0,msgs=B.msgs||[];if(win){msgs.push('Ниво '+B.L+' преминато! Следва ниво '+(B.L+1)+'.');S.level=B.L+1;}
  if(hasTopItem()&&Math.random()<.1){const pool=IVARS.filter(k=>{const nt=ivNext(k);return nt<=4&&S.lvl>=ITEM_UNLOCK[nt];});
   if(pool.length){const k=pool[Math.floor(Math.random()*pool.length)],nt=ivNext(k);S.it[k]=nt;msgs.push('🎁 Трофей! Нов предмет: '+ivName(k,nt));}
@@ -1035,7 +1035,7 @@ function showCmd(){scr.className='';
  CMDS.map((c,i)=>{const own=S.owned.includes(i),un=S.lvl>=cmdUnlock(i);
   let act='';
   if(own)act=`<div style="text-align:right"><button class="btn sm ${S.sel===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},0)">${S.sel===i?'✓ ':''}Лява кула</button><br><button class="btn sm ${S.sel2===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},1)">${S.sel2===i?'✓ ':''}Дясна кула</button></div>`;
-  else if(un)act=`<button class="btn sm ${S.dia>=CMD_PRICE[i]/10?'':'dim'}" onclick="buyCmd(${i})">Купи ${CMD_PRICE[i]/10} диаманта</button>`;
+  else if(un)act=`<button class="btn sm ${S.dia>=CMD_PRICE[i]?'':'dim'}" onclick="buyCmd(${i})">Купи ${CMD_PRICE[i]} диаманта</button>`;
   else act=`<span class="tag">ниво ${cmdUnlock(i)}</span>`;
   return `<div class="card ${viewCmd===i&&own?'sel':''} ${un||own?'':'lock'}" ${own?`onclick="viewCmd=${i};showCmd()"`:''}>
    <div class="row"><div style="display:flex;gap:.7em;align-items:center">${portrait(c.el)}<div><b>${c.n}</b><span class="tag">${c.el?ELEM[c.el].name+' · ':''}${CLS_NAME[c.c]}</span><div class="small">Сила ×${cmdMult(i).toFixed(1)} кръв и щета${c.el?' · '+ELEM[c.el].desc:''}</div>${own?heroInfo(i):''}</div></div>${act}</div></div>`;}).join('')+
@@ -1062,7 +1062,7 @@ function heroInfo(i){const lv=hLv(i),h=(S.hl&&S.hl[i])||{lv:1,xp:0};
  const bar=lv>=HMAX?'<div class="small gold">Максимално ниво</div>':`<div class="small">Ниво ${lv} · ${h.xp} / ${hNeed(lv)} XP</div><div class="bar"><i style="width:${100*h.xp/hNeed(lv)}%"></i></div>`;
  return bar+(CMDS[i].c!=='mage'?`<div class="small">★ ниво 1 на героя: <b>Отстъпка</b> — ${CMDS[i].c==='knight'?'рицарите':'стрелците'} и ъпгрейдите им са с 10% по-евтини в битка</div>`:'')+(CMDS[i].c==='archer'?`<div class="small" style="opacity:${lv>=1?1:.45}">★ ниво 1 на героя: <b>${SPELLS.fire.n}</b> · ниво ${SPELLS.frost.l} на героя: <b>${SPELLS.frost.n}</b> — магия на вълна (клик върху героя)</div>`:'')+HSK[CMDS[i].c].map(k=>`<div class="small" style="opacity:${lv>=k.l?1:.45}">${lv>=k.l?'★ ниво '+k.l+' на героя:':'🔒 ниво '+k.l+' на героя:'} <b>${k.n}</b> — ${k.d}</div>`).join('');}
 function pickCmd(i,slot){if(slot===0){if(S.sel===i)S.sel=-1;else{if(S.sel2===i)S.sel2=-1;S.sel=i;}}else{if(S.sel2===i)S.sel2=-1;else{if(S.sel===i)S.sel=-1;S.sel2=i;}}viewCmd=i;save();showCmd();}
-function buyCmd(i){if(S.dia<CMD_PRICE[i]/10)return alert('Нямаш достатъчно диаманти.');S.dia-=CMD_PRICE[i]/10;S.owned.push(i);S.sel=i;viewCmd=i;save();showCmd();}
+function buyCmd(i){if(S.dia<CMD_PRICE[i])return alert('Нямаш достатъчно диаманти.');S.dia-=CMD_PRICE[i];S.owned.push(i);S.sel=i;viewCmd=i;save();showCmd();}
 function buyItem(k){const nt=ivNext(k);if(nt>4||S.lvl<ITEM_UNLOCK[nt])return;if(S.cr<ITEM_PRICE[nt])return alert('Нямаш достатъчно кристали.');S.cr-=ITEM_PRICE[nt];S.it[k]=nt;save();showItems();}
 
 /* ============ ЦИКЪЛ ============ */
