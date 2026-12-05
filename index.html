@@ -121,7 +121,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=40; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=41; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -953,6 +953,7 @@ function showHome(){
  <button class="btn" onclick="startBattle()">В БИТКА</button>
  <button class="btn alt" onclick="showArmy()">Армия</button>
  <button class="btn alt" onclick="showCmd()">Командири и предмети</button>
+ <button class="btn alt" onclick="showEnemies()">Врагове</button>
  <div style="text-align:center;margin-top:1em"><button class="btn sm dim" onclick="resetAll()">Нулирай прогреса</button></div>`;
 }
 const purse=()=>`<span class="cr">${S.cr} кристала</span> · <span class="dm">${S.dia} диаманта</span>`;
@@ -977,6 +978,29 @@ function upgHtml(k){
 }
 function buyUp(k){const n=upN(k);if(n>=5||S.lvl<UPG_LVL[n])return;if(S.cr<UPG_COST[n])return alert('Нямаш достатъчно кристали.');
  S.cr-=UPG_COST[n];S.up[k]=n+1;save();showArmy();}
+const ENINFO={
+ grunt:{s:'Слаб срещу: всичко, най-вече мълния и огън (групи).',g:'Силен срещу: нищо — просто много.'},
+ scout:{s:'Слаб срещу: лед (забавя го), рицари (блок), малко кръв.',g:'Силен срещу: бавни защити — стига бързо до стрелците.'},
+ shield:{s:'Слаб срещу: магьосници, рицари, огън и отрова (щетата във времето не се намалява).',g:'Силен срещу: стрелци — стрелите правят само ½ щета.'},
+ brute:{s:'Слаб срещу: отрова и огън (много кръв), бял рицар (−60% щета).',g:'Силен срещу: рицари и стрелци — удря с 24 щета.'},
+ boss:{s:'Слаб срещу: отрова, огън, магьосници и героите; ледът го забавя.',g:'Силен срещу: всичко пред него — огромна кръв и щета.'},
+ berserk:{s:'Слаб срещу: лед, рицари, шипове на стената (малко кръв).',g:'Силен срещу: стрелци — бърз и удря силно.'},
+ tank:{s:'Слаб срещу: магьосници, рицари, отрова и огън.',g:'Силен срещу: стрелци (½ щета) — много кръв, но е бавен.'},
+ rider:{s:'Слаб срещу: лед, червен рицар с копие, шипове на стената.',g:'Силен срещу: стрелци и магьосници — най-бърз и удря силно.'},
+ shaman:{s:'Слаб срещу: всичко, което го улучи — малко кръв. Убий го първи.',g:'Силен срещу: бавни щети — лекува враговете около себе си.'},
+ ram:{s:'Слаб срещу: отрова, огън, магьосници; рицарите го задържат.',g:'Силен срещу: стената — удря я двойно.'}};
+const ENTH={};
+function enThumb(t){if(ENTH[t])return ENTH[t];const d=EN[t],tmp=document.createElement('canvas');tmp.width=Math.round(90*sc);tmp.height=Math.round(110*sc);
+ ctx.setTransform(sc,0,0,sc,0,0);ctx.clearRect(0,0,W,H);drawEnemy({type:t,x:45,y:90,r:d.r,hp:1,maxhp:1,flash:0,ph:1,atk:0});
+ tmp.getContext('2d').drawImage(cv,0,0,tmp.width,tmp.height,0,0,tmp.width,tmp.height);ctx.clearRect(0,0,W,H);return ENTH[t]=tmp;}
+function showEnemies(){scr.className='';
+ scr.innerHTML=`<h2>Врагове</h2><div class="sub">Статистики при 1-ва вълна · кръвта расте с вълните и битките</div>`+
+ Object.entries(EN).map(([k,d])=>{const inf=ENINFO[k]||{s:'',g:''},seen=!d.L||(S.level||1)>=d.L,spd=d.sp>=70?'много бърз':d.sp>=50?'бърз':d.sp>=30?'нормален':'бавен';
+  return `<div class="card ${seen?'':'lock'}"><div style="display:flex;gap:.7em"><span class="enth" data-k="${k}" style="width:5em;height:6em;flex:none"></span><div style="flex:1"><div class="row"><b>${d.w}</b><span class="tag">${d.L?'от битка '+d.L:'от битка 1'}</span></div>
+  <div class="small">Кръв ${d.hp} · Щета ${d.dmg} · ${spd} (${d.sp}) · злато ${GOLD[k]}</div>
+  <div class="small" style="color:#9fe6a0">${inf.s}</div><div class="small" style="color:#ff9a8a">${inf.g}</div></div></div></div>`;}).join('')+
+`<button class="btn alt" onclick="showHome()">Назад</button>`;
+ scr.querySelectorAll('.enth').forEach(el=>{const c=enThumb(el.dataset.k).cloneNode?document.createElement('canvas'):null;const src=enThumb(el.dataset.k);c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);c.style.cssText='width:100%;height:100%;object-fit:contain';el.appendChild(c);});}
 function showArmy(){scr.className='';
  const m=1;
  scr.innerHTML=`<h2>Армия</h2><div class="sub">Ниво ${S.lvl} · ранг ${tierName(S.lvl)} · силата расте само с подобрения и предмети · <span>${purse()}</span></div>`+
