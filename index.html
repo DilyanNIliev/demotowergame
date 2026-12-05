@@ -86,9 +86,7 @@ function warpTri(g,img,s0,s1,s2,t0,t1,t2){
  const cx=(t0[0]+t1[0]+t2[0])/3,cy=(t0[1]+t1[1]+t2[1])/3,ex=p=>[p[0]+Math.sign(p[0]-cx)*.8+PAD,p[1]+Math.sign(p[1]-cy)*.8+PAD];
  g.save();g.setTransform(1,0,0,1,0,0);const q=[ex(t0),ex(t1),ex(t2)];g.beginPath();g.moveTo(q[0][0],q[0][1]);g.lineTo(q[1][0],q[1][1]);g.lineTo(q[2][0],q[2][1]);g.closePath();g.clip();
  g.setTransform(a,b,c,d,e+PAD,f+PAD);g.drawImage(img,0,0);g.restore();}
-function bakePose(img,CW,CH,off){
- const ctrl=RIG.anchors.map(p=>[p[0],p[1],0,0]);
- ctrl.push([RIG.sH[0],RIG.sH[1],off.H[0],off.H[1]],[RIG.sE[0],RIG.sE[1],off.E[0],off.E[1]],[RIG.sS[0],RIG.sS[1],off.S[0],off.S[1]],[RIG.sF[0],RIG.sF[1],(off.H[0]+off.E[0])/2,(off.H[1]+off.E[1])/2]);
+function bakePose(img,CW,CH,ctrl){
  const cvs=document.createElement('canvas');cvs.width=CW+2*PAD;cvs.height=CH+2*PAD;const g=cvs.getContext('2d');
  const NX=14,NY=10,V=[];
  for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const x=i*CW/NX,y=j*CH/NY;let sw=0,sx=0,sy=0;
@@ -97,11 +95,29 @@ function bakePose(img,CW,CH,off){
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1);
   warpTri(g,img,a[0],b[0],c[0],a[1],b[1],c[1]);warpTri(g,img,b[0],d[0],c[0],b[1],d[1],c[1]);}
  return cvs;}
+// профил: тегли ръката (опъване d, отскок r)
+function sideCtrl(off){const c=RIG.anchors.map(p=>[p[0],p[1],0,0]);
+ c.push([RIG.sH[0],RIG.sH[1],off.H[0],off.H[1]],[RIG.sE[0],RIG.sE[1],off.E[0],off.E[1]],[RIG.sS[0],RIG.sS[1],off.S[0],off.S[1]],[RIG.sF[0],RIG.sF[1],(off.H[0]+off.E[0])/2,(off.H[1]+off.E[1])/2]);return c;}
+/* Посягане към колчана и вземане на стрела (изглед отгоре).
+   Кадър 1 (празна ръка) → ръката отива към колчана; кадър 2 (със стрела) → стрелата се връща към лъка. Точки: docs/archer_rig.png */
+const RIG1={H:[12,112],E:[20,85],S:[35,60],F:[15,98],anchors:[[75,45],[55,30],[95,30],[75,70],[60,60],[90,60],[75,95],[60,110],[95,100],[70,130],[110,135],[40,135],[130,85],[143,112],[150,60],[160,25],[120,20],[135,5],[120,40],[100,60],[115,60],[160,150],[140,165]]};
+const RIG2={H:[48,118],E:[18,82],S:[38,52],F:[30,100],AT:[95,145],AF:[12,92],anchors:[[78,40],[55,25],[100,25],[78,65],[60,60],[95,60],[80,90],[60,100],[100,95],[85,115],[115,135],[60,140],[150,90],[170,108],[160,60],[185,30],[120,60],[125,15],[135,5],[110,25],[140,160],[120,150]]};
+const REACH={H:[40,-50],E:[20,-28],S:[3,-3]};
+function reachCtrl(R,off,extra){const c=R.anchors.map(p=>[p[0],p[1],0,0]);
+ c.push([R.H[0],R.H[1],off.H[0],off.H[1]],[R.E[0],R.E[1],off.E[0],off.E[1]],[R.S[0],R.S[1],off.S[0],off.S[1]],[R.F[0],R.F[1],(off.H[0]+off.E[0])/2,(off.H[1]+off.E[1])/2]);
+ if(extra)for(const p of extra)c.push([p[0],p[1],off.H[0]*(p[2]||1),off.H[1]*(p[2]||1)]);return c;}
+const NR=5;
+function scaleOff(o,u){return {H:[o.H[0]*u,o.H[1]*u],E:[o.E[0]*u,o.E[1]*u],S:[o.S[0]*u,o.S[1]*u]};}
 function bakeSide(k){
- const i3=SPRI[k+'_f3'],i4=SPRI[k+'_f4'],CW=Math.max(i3.naturalWidth,i4.naturalWidth),CH=Math.max(i3.naturalHeight,i4.naturalHeight),B={draw:[],rel:[]};
- for(let i=0;i<=NDRAW;i++)B.draw.push(bakePose(i3,CW,CH,rigDraw(i/NDRAW)));
- for(let j=0;j<=NREL;j++){const r=j/NREL;B.rel.push(bakePose(r<.5?i4:i3,CW,CH,rigRelease(r)));}
- B.px=SPRP[k+'_f3'][0]*i3.naturalWidth+PAD;B.py=SPRP[k+'_f3'][1]*i3.naturalHeight+PAD;BAKE[k]=B;return B;}
+ const i1=SPRI[k+'_f1'],i2=SPRI[k+'_f2'],i3=SPRI[k+'_f3'],i4=SPRI[k+'_f4'],CW=Math.max(i3.naturalWidth,i4.naturalWidth),CH=Math.max(i3.naturalHeight,i4.naturalHeight),B={draw:[],rel:[],r1:[],r2:[]};
+ for(let i=0;i<=NDRAW;i++)B.draw.push(bakePose(i3,CW,CH,sideCtrl(rigDraw(i/NDRAW))));
+ for(let j=0;j<=NREL;j++){const r=j/NREL;B.rel.push(bakePose(r<.5?i4:i3,CW,CH,sideCtrl(rigRelease(r))));}
+ for(let i=0;i<=NR;i++){const u=i/NR;
+  B.r1.push(bakePose(i1,i1.naturalWidth,i1.naturalHeight,reachCtrl(RIG1,scaleOff(REACH,u))));
+  B.r2.push(bakePose(i2,i2.naturalWidth,i2.naturalHeight,reachCtrl(RIG2,scaleOff({H:[REACH.H[0]*.4,REACH.H[1]*1.3],E:[REACH.E[0]*1.1,REACH.E[1]*1.05],S:REACH.S},1-u),[[RIG2.AT[0],RIG2.AT[1],1],[RIG2.AF[0],RIG2.AF[1],.9]])));}
+ B.px=SPRP[k+'_f3'][0]*i3.naturalWidth+PAD;B.py=SPRP[k+'_f3'][1]*i3.naturalHeight+PAD;
+ B.p1=[SPRP[k+'_f1'][0]*i1.naturalWidth+PAD,SPRP[k+'_f1'][1]*i1.naturalHeight+PAD];B.p2=[SPRP[k+'_f2'][0]*i2.naturalWidth+PAD,SPRP[k+'_f2'][1]*i2.naturalHeight+PAD];
+ BAKE[k]=B;return B;}
 const sprKey=(kind,ci)=>kind==='archer'?(ci>=0?(CMDS[ci].el||'base'):'base'):null;
 const sprOK=k=>SPR_FR.slice(0,4).every(f=>{const i=SPRI[k+'_'+f];return i.complete&&i.naturalWidth;});
 function drawArcherSprite(k,x,y,s,flash,t,u,aim,atk,c){
@@ -110,15 +126,17 @@ function drawArcherSprite(k,x,y,s,flash,t,u,aim,atk,c){
  let fa=al;
  if(u&&u.tx!==undefined){if(u.fa===undefined)u.fa=al;else{let d=al-u.fa;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;u.fa+=d*.3;}fa=u.fa;}
  const a=Math.min(1,atk/.25),side_=aim>=.65,frame=aim<.2?'f1':side_?'f3':'f2';
- let im=SPRI[k+'_'+frame],pv=SPRP[k+'_'+frame],ox=0,oy=0;
+ let im=SPRI[k+'_'+frame],pv=SPRP[k+'_'+frame],top=frame==='f1'||frame==='f2';
  if(side_){const B=BAKE[k]||bakeSide(k);
-  im=atk>0?B.rel[Math.min(NREL,Math.round((1-a)*NREL))]:B.draw[Math.min(NDRAW,Math.round(Math.max(0,Math.min(1,c))*NDRAW))];
-  pv=[B.px/im.width,B.py/im.height];}
- const ks=.34,w=im.width||im.naturalWidth,h=im.height||im.naturalHeight,top=frame==='f1'||frame==='f2',br=1+Math.sin(t*2.4+x*.05)*.012;
- // кадри 1–2: поглед отгоре, въртят се към целта; кадри 3–4: профил, само се обръщат наляво/надясно и се накланят нагоре
+  const c0=Math.min(.5,.25*((u&&u.rate)||1)),q=Math.max(0,Math.min(1,(c-c0)/(1-c0)));
+  if(atk>0){im=B.rel[Math.min(NREL,Math.round((1-a)*NREL))];pv=[B.px/im.width,B.py/im.height];top=false;}
+  else if(q<.28){im=B.r1[Math.min(NR,Math.round(q/.28*NR))];pv=[B.p1[0]/im.width,B.p1[1]/im.height];top=true;}
+  else if(q<.52){im=B.r2[Math.min(NR,Math.round((q-.28)/.24*NR))];pv=[B.p2[0]/im.width,B.p2[1]/im.height];top=true;}
+  else{im=B.draw[Math.min(NDRAW,Math.round((q-.52)/.48*NDRAW))];pv=[B.px/im.width,B.py/im.height];top=false;}}
+ const ks=.34,w=im.width||im.naturalWidth,h=im.height||im.naturalHeight,br=1+Math.sin(t*2.4+x*.05)*.012;
  let side=1,tilt=0;
  if(!top){const dx0=(u&&u.tx!==undefined)?u.tx-x:0;if(u){if(u.side===undefined)u.side=1;if(Math.abs(dx0)>14)u.side=dx0>0?1:-1;side=u.side;}
-  const up=(u&&u.tx!==undefined)?Math.atan2(y-u.ty,Math.max(8,Math.abs(dx0))):.5;tilt=-Math.min(.55,up*.5);}
+  const tg=(u&&u.tx!==undefined)?Math.atan2(u.ty-y,Math.max(8,Math.abs(dx0))):-.3;if(u&&u.tl===undefined)u.tl=tg;if(u)u.tl+=(tg-u.tl)*.25;tilt=Math.max(-1.3,Math.min(1.3,u?u.tl:tg));}
  ctx.save();ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+17*s,25*s,9*s,0,0,TAU);ctx.fill();
  ctx.translate(x-Math.cos(fa)*a*5*s,y+4*s-Math.sin(fa)*a*5*s);if(top)ctx.rotate(fa+Math.PI/2);else{ctx.scale(side,1);ctx.rotate(tilt);}ctx.scale(br,br);
  ctx.scale(ks*s,ks*s);ctx.drawImage(im,-pv[0]*w,-pv[1]*h);
@@ -569,7 +587,7 @@ function update(dt){
   for(const e of B.enemies){if(e.dead||e.y<0)continue;const d=Math.hypot(e.x-u.x,e.y-u.y)-e.r;if(d<=u.range&&d<bd){bd=d;t=e;}}
   u.aim+=((t?1:0)-u.aim)*Math.min(1,dt*7);
   if(t){u.tx=t.x;u.ty=t.y-20;}
-  else{const idle=.35/u.rate;if(u.cd<idle)u.cd=idle;continue;}
+  else{const idle=(u.kind==='archer'?1:.35)/u.rate;if(u.cd<idle)u.cd=idle;continue;}
   if(u.cd>0)continue;
   u.cd=1/u.rate;u.atk=.25;
   if(u.kind==='knight'){dmgEnemy(t,u.dmg,u);B.fx.push({k:'slash',x:t.x,y:t.y,vx:0,vy:0,t:0,life:.2});sfx(220,.05,'square',.02);}
