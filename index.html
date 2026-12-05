@@ -43,7 +43,7 @@ h2{margin:.2em 0 .5em;text-align:center;color:#ffe08a;font-size:1.55em;text-shad
 <script>
 'use strict';
 /* ============ ДАННИ ============ */
-const W=450,H=960,GX=28,GY=690,CS=74,GAP=80,COLS=5,ROWS=2,WALL_Y=850;
+const W=450,H=960,GX=28,GY=586,CS=74,GAP=80,COLS=5,ROWS=2,WALL_Y=850;
 const SAVE='towerclash_v1';
 const UNITS={
  archer:{name:'Стрелец',unlock:1,cost:30,hp:11,dmg:12,range:520,rate:1.1,desc:'Стреля отдалеч. Крехък.'},
@@ -120,7 +120,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=36; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=37; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
