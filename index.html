@@ -122,7 +122,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=54; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=55; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -1038,7 +1038,7 @@ let viewCmd=0;
 function showCmd(){scr.className='';
  const items=S.owned.includes(viewCmd)?equipHtml(viewCmd):'';
  scr.innerHTML=`<h2>Герои</h2><div class="sub">${purse()} · Ниво ${S.lvl}</div>`+
- CMDS.map((c,i)=>{const own=S.owned.includes(i),un=S.lvl>=cmdUnlock(i)&&CMD_AVAIL.includes(i);
+ CMDS.map((c,i)=>[c,i]).sort((a,b)=>S.owned.includes(b[1])-S.owned.includes(a[1])||a[1]-b[1]).map(([c,i])=>{const own=S.owned.includes(i),un=S.lvl>=cmdUnlock(i)&&CMD_AVAIL.includes(i);
   let act='';
   if(own)act=`<div style="text-align:right"><button class="btn sm ${S.sel===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},0)">${S.sel===i?'✓ ':''}Лява кула</button><br><button class="btn sm ${S.sel2===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},1)">${S.sel2===i?'✓ ':''}Дясна кула</button></div>`;
   else if(un)act=`<button class="btn sm ${S.dia>=CMD_PRICE[i]?'':'dim'}" onclick="buyCmd(${i})">Купи ${CMD_PRICE[i]} диаманта</button>`;
