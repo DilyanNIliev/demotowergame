@@ -60,7 +60,7 @@ const EUPG={fire:{n:'Огнен стрелец',cost:300,mul:1.35,gold:45,d:'З�
 /* Рицарски разновидности (отключват се с кристали): черен — много щета; червен — копие, по-далеч, повече щета и кръв; бял — огромна защита, пази 3 пътеки. */
 const KUPG={black:{n:'Черен рицар',cost:400,gold:60,hp:1.15,dmg:1.8,d:'Много щета, малко повече кръв.'},
  red:{n:'Червен рицар',cost:350,gold:55,hp:1.3,dmg:1.3,range:150,d:'Копие: удря по-надалеч. Повече щета и кръв.'},
- white:{n:'Бял рицар',cost:400,gold:60,hp:1.8,dmg:.8,def:.6,guard:1,d:'Огромна защита (−60% щета) и много кръв. Пази 3 пътеки — враговете атакуват него.'}};
+ white:{n:'Бял рицар',cost:800,gold:60,hp:1.8,dmg:.8,def:.6,guard:1,heal:1,d:'Огромна защита (−60% щета) и много кръв. Пази 3 пътеки — враговете атакуват него. Лекува всички войници с по 1 кръв в секунда.'}};
 const EUPG_LVL=5,GUP_COST=15,GUP_MAX=10;
 const CLS_NAME={archer:'Стрелец',knight:'Рицар',mage:'Магьосник'};
 const CMD_COST=120;
@@ -105,7 +105,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=29; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=30; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -623,6 +623,7 @@ function update(dt){
  }
  for(const u of B.units){
   u.cd-=dt;u.flash=Math.max(0,u.flash-dt);u.atk=Math.max(0,u.atk-dt);u.born+=dt;
+  if(u.kv==='white'){u.ht=(u.ht||0)+dt;const tick=u.ht>=1;if(tick)u.ht-=1;for(const o of B.units)if(!o.hero&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+dt);if(tick)floatText(o.x+10,o.y-30,'+1','#7dff9a',11);}}
   if(u.kind==='knight'&&!u.hero){ // рицарите излизат сами срещу наближаващ враг и се връщат на мястото си
    let tg=null,bd=1e9;
    for(const e of B.enemies){if(e.dead||e.y<300||Math.abs(e.col-u.col)>1)continue;const d0=-e.y+(e.col===u.col?1000:0)*-1;if(d0<bd){bd=d0;tg=e;}}
