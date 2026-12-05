@@ -64,6 +64,33 @@ const KUPG={black:{n:'Черен рицар',cost:400,gold:60,hp:1.15,dmg:1.8,d:
 const EUPG_LVL=5,GUP_COST=15,GUP_MAX=10;
 const CLS_NAME={archer:'Стрелец',knight:'Рицар',mage:'Магьосник'};
 const CMD_COST=120;
+/* Герои на кулите: до двама, по един на всяка кула. Печелят опит след всяка вълна (ниво 1–10) и откриват умения. */
+const HSK={archer:[{l:3,n:'Двоен изстрел',d:'Стреля по две цели едновременно.'},{l:6,n:'Бърза стрелба',d:'+35% скорост на стрелба.'},{l:10,n:'Градушка',d:'На всеки 10 сек. залп от 6 стрели по случайни врагове.'}],
+ knight:[{l:3,n:'Боен вик',d:'+12% щета на всички войници.'},{l:6,n:'Крепостна воля',d:'Крепостта се възстановява с 0,5% в секунда.'},{l:10,n:'Земен удар',d:'На всеки 10 сек. удря и забавя враговете около кулата.'}],
+ mage:[{l:3,n:'Голяма площ',d:'+60% площ на магията.'},{l:6,n:'Вледеняване',d:'На всеки 8 сек. забавя враговете около кулата.'},{l:10,n:'Метеор',d:'На всеки 10 сек. метеор удря голяма площ.'}]};
+const HMAX=10,hNeed=l=>120+60*(l-1);
+const hLv=i=>(S.hl&&S.hl[i]&&S.hl[i].lv)||1;
+const hSk=(u,n)=>u.hero&&u.hlv>=HSK[u.kind][n].l;
+function mkHero(slot,i){const c=CMDS[i],lv=hLv(i),u=mkUnit(c.c,-9-slot,0,i);
+ u.hero=true;u.slot=slot;u.hlv=lv;u.x=slot?W-22:22;u.y=782;
+ u.dmg*=1+.18*(lv-1);u.rate*=1+.02*(lv-1);u.hp=u.maxhp=1e9;
+ u.range=c.c==='archer'?560:c.c==='knight'?300:430;
+ if(c.c==='archer'&&lv>=6)u.rate*=1.35;
+ if(c.c==='mage'&&lv>=3)u.splash=(u.splash||60)*1.6;
+ u.t1=0;u.t2=0;u.born=.3;return u;}
+function addHeroXp(x,msgs){for(const i of [S.sel,S.sel2]){if(i<0||!S.owned.includes(i))continue;const h=S.hl[i]||(S.hl[i]={lv:1,xp:0});if(h.lv>=HMAX)continue;h.xp+=x;
+ while(h.lv<HMAX&&h.xp>=hNeed(h.lv)){h.xp-=hNeed(h.lv);h.lv++;const sk=HSK[CMDS[i].c].find(q=>q.l===h.lv);msgs.push(CMDS[i].n.split(' ')[0]+' достига ниво '+h.lv+(sk?' · ново умение: '+sk.n:'')+'!');
+  if(B){const k=B.units.findIndex(u=>u.hero&&u.ci===i);if(k>=0)B.units[k]=mkHero(B.units[k].slot,i);}}
+ if(h.lv>=HMAX)h.xp=0;}}
+function heroSkills(u,dt){
+ const live=B.enemies.filter(e=>!e.dead&&e.y>0);
+ if(u.kind==='archer'&&u.hlv>=10){u.t1+=dt;if(u.t1>=10&&live.length){u.t1=0;for(let i=0;i<6;i++){const t=live[Math.floor(Math.random()*live.length)];B.proj.push({x:u.x,y:u.y-12,tgt:t,lx:t.x,ly:t.y,dmg:u.dmg*.6,sp:700,kind:'archer',splash:0,src:u,trail:[],elem:(CMDS[u.ci].el)||null});}sfx(300,.2,'sawtooth',.03);toast('Градушка!');}}
+ if(u.kind==='knight'&&u.hlv>=6)B.wall=Math.min(B.wallMax,B.wall+B.wallMax*.005*dt);
+ if(u.kind==='knight'&&u.hlv>=10){u.t1+=dt;if(u.t1>=10){u.t1=0;ring(u.x,u.y,240,'255,220,120');B.shake=.3;for(const e of live)if(Math.hypot(e.x-u.x,e.y-u.y)<=240+e.r){dmgEnemy(e,u.dmg*3,u);e.slow=2;}sfx(80,.25,'sawtooth',.05);toast('Земен удар!');}}
+ if(u.kind==='mage'&&u.hlv>=6){u.t1+=dt;if(u.t1>=8){u.t1=0;ring(u.x,u.y,260,'140,220,255');for(const e of live)if(Math.hypot(e.x-u.x,e.y-u.y)<=260+e.r)e.slow=3;}}
+ if(u.kind==='mage'&&u.hlv>=10){u.t2+=dt;if(u.t2>=10&&live.length){u.t2=0;let bt=live[0],bn=-1;for(const e of live){const n=live.filter(o=>Math.hypot(o.x-e.x,o.y-e.y)<90).length;if(n>bn){bn=n;bt=e;}}
+  ring(bt.x,bt.y,90,'255,140,60');burst(bt.x,bt.y,'#ff8a3a',20);B.shake=.3;for(const e of live)if(Math.hypot(e.x-bt.x,e.y-bt.y)<=90+e.r)dmgEnemy(e,u.dmg*6,u);sfx(100,.3,'sawtooth',.05);toast('Метеор!');}}
+}
 const CMDS=[
  {n:'Лиара Мълниеносната',c:'archer',el:'lightning'},{n:'Сър Борис Щитоносеца',c:'knight'},{n:'Мирела Огнената',c:'mage'},
  {n:'Ема Огнената',c:'archer',el:'fire'},{n:'Сър Калоян Железния',c:'knight'},{n:'Велислава Звездната',c:'mage'},
@@ -78,7 +105,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=19; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=21; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -121,7 +148,7 @@ function itemName(slot,cls,t){
  const base={weapon:WEAP[cls],armor:ARM[cls],ring:'Пръстен',boots:'Ботуши',amulet:'Амулет'}[slot];
  return ADJ[t][g]+' '+base;
 }
-const ITEM_EFFECT={weapon:t=>`+${18*(t+1)}% щета`,armor:t=>`+${25*(t+1)}% кръв`,ring:t=>`+${8*(t+1)}% скорост на атака`,boots:t=>`+${4*(t+1)}% шанс за избягване`,amulet:t=>`+${10*(t+1)}% злато`};
+const ITEM_EFFECT={weapon:t=>`+${18*(t+1)}% щета${t>=4?' · 10% шанс за нов предмет след битка':''}`,armor:t=>`+${10*(t+1)}% кръв на крепостта${t>=4?' · 10% шанс за нов предмет след битка':''}`,ring:t=>`+${8*(t+1)}% скорост на атака${t>=4?' · 10% шанс за нов предмет след битка':''}`,boots:t=>`+${10*(t+1)}% начално злато в битка${t>=4?' · 10% шанс за нов предмет след битка':''}`,amulet:t=>`+${10*(t+1)}% по-добри награди след битка${t>=4?' · 10% шанс за нов предмет след битка':''}`};
 const EN={
  grunt:{hp:30,dmg:10,sp:38,r:15,ai:1,w:'Пехотинец'},
  scout:{hp:18,dmg:10,sp:82,r:12,ai:.9,w:'Скаут'},
@@ -138,12 +165,15 @@ const upMult=k=>1+.2*upN(k);
 const tierName=l=>l>=20?'Майстор':l>=10?'Елитен':'Новобранец';
 
 /* ============ ЗАПИС ============ */
-function defSave(){return {elu:{},cr:0,dia:0,xp:0,lvl:1,owned:[],eq:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0}};}
+function defSave(){return {level:1,sel2:-1,hl:{},elu:{},cr:0,dia:0,xp:0,lvl:1,owned:[],eq:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0}};}
 let S=defSave();
-try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){S=Object.assign(defSave(),r);if(r.gold){S.cr+=r.gold;delete S.gold;}if(r.ruby){S.cr+=r.ruby;delete S.ruby;}}}catch(e){}
+try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){S=Object.assign(defSave(),r);if(r.gold){S.cr+=r.gold;delete S.gold;}if(r.ruby){S.cr+=r.ruby;delete S.ruby;}if(!r.level)S.level=Math.max(1,Math.min(7,(r.battles||0)+1));}}catch(e){}
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}};
 function cmdBonus(i){const e=S.eq[i]||{};const t=k=>(e[k]===undefined?-1:e[k])+1;
- return {dmg:1+.18*t('weapon'),hp:1+.25*t('armor'),rate:1+.08*t('ring'),dodge:.04*t('boots'),gold:.1*t('amulet')};}
+ return {dmg:1+.18*t('weapon'),hp:1,rate:1+.08*t('ring'),dodge:0,wall:.1*t('armor'),start:.1*t('boots'),gold:.1*t('amulet')};}
+const activeHeroes=()=>[S.sel,S.sel2].filter((i,k,a)=>i>=0&&S.owned.includes(i)&&a.indexOf(i)===k);
+const heroSum=k=>activeHeroes().reduce((a,i)=>a+cmdBonus(i)[k],0);
+const hasTopItem=()=>activeHeroes().some(i=>Object.values(S.eq[i]||{}).some(v=>v>=4));
 
 /* ============ КАНВАС ============ */
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -502,26 +532,27 @@ function mkUnit(kind,col,row,ci,el){
 }
 function startBattle(){
  scr.style.display='none';
- const lv=S.battles||0;
- B={lv,last:lv===0?4:10,theme:lv%4,dif:lv===0?.6:1,units:[],enemies:[],proj:[],fx:[],txt:[],sup:70,wave:1,phase:'banner',bt:2,queue:[],st:0,
-    wallMax:250+15*(S.lvl-1),kills:0,t:0,sel:'archer',av:{archer:'base',knight:'base'},over:false,toast:null,toastT:0,shake:0,hurt:0,mx:-1,my:-1};
- B.wall=B.wallMax;toast('Ниво '+(lv+1)+' · '+THEMES[lv%4].name);
+ const L=S.level||1,lv=L-1;
+ B={L,lv,last:4+(lv%7),theme:lv%4,dif:L===1?.6:1,cm:Math.pow(1.12,lv),hm:Math.pow(1.34,lv),dm:Math.pow(1.1,lv),units:[],enemies:[],proj:[],fx:[],txt:[],sup:Math.round(70*(1+heroSum('start'))),wave:1,phase:'banner',bt:2,queue:[],st:0,
+    wallMax:Math.round((250+15*(S.lvl-1))*(1+heroSum('wall'))),kills:0,t:0,sel:'archer',av:{archer:'base',knight:'base'},over:false,toast:null,toastT:0,shake:0,hurt:0,mx:-1,my:-1};
+ B.wall=B.wallMax;toast('Ниво '+L+' · '+THEMES[lv%4].name+' · '+B.last+' вълни');
+ [S.sel,S.sel2].forEach((i,slot)=>{if(i>=0&&S.owned.includes(i)&&(slot===0||i!==S.sel))B.units.push(mkHero(slot,i));});
 }
 function genWave(w){
- const q=[],n=5+Math.floor(w*2);
+ const q=[],n=Math.round((5+Math.floor(w*2))*B.cm);
  for(let i=0;i<n;i++){
   const p=['grunt','grunt'];if(w>=2)p.push('scout','scout');if(w>=3)p.push('shield','shield');if(w>=3)p.push('brute');if(w>=6)p.push('brute','shield');
   q.push(p[Math.floor(Math.random()*p.length)]);}
  for(let i=0;i<Math.floor(w/3);i++)q.splice(Math.floor(q.length*(.4+.2*i)),0,'brute');
- if(B.last<10){if(w===B.last)q.push('boss');}else{if(w===5)q.push('boss');if(w===8)q.push('boss','boss');if(w===10)q.push('boss','boss','boss');}
+ const nb=1+Math.floor(B.lv/7);if(w===B.last)for(let i=0;i<nb;i++)q.push('boss');else if(B.last>=8&&w===5)q.push('boss');
  return q;
 }
 function spawnGroup(){
  const t=B.queue.shift(),col=Math.floor(Math.random()*COLS);
  const cnt=(t==='grunt'||t==='scout')?1+Math.floor(Math.random()*3):1,ws=B.wave-1;
  for(let i=0;i<cnt;i++){
-  const d=EN[t],hp=d.hp*(1+.14*ws+.01*ws*ws)*B.dif;
-  B.enemies.push({type:t,col,x:GX+col*GAP+CS/2+(i-(cnt-1)/2)*22+(Math.random()-.5)*8,y:-20-i*16,hp,maxhp:hp,dmg:d.dmg*(1+.06*ws)*(B.dif<1?.8:1),sp:d.sp,r:d.r,ai:d.ai,cd:d.ai*.6,flash:0,atk:0,ph:Math.random()*6});
+  const d=EN[t],hp=d.hp*(1+.14*ws+.01*ws*ws)*B.dif*B.hm;
+  B.enemies.push({type:t,col,x:GX+col*GAP+CS/2+(i-(cnt-1)/2)*22+(Math.random()-.5)*8,y:-20-i*16,hp,maxhp:hp,dmg:d.dmg*(1+.06*ws)*(B.dif<1?.8:1)*B.dm,sp:d.sp,r:d.r,ai:d.ai,cd:d.ai*.6,flash:0,atk:0,ph:Math.random()*6});
   if(i>0&&B.queue[0]===t)B.queue.shift();
  }
 }
@@ -554,7 +585,7 @@ function update(dt){
  if(B.toastT>0)B.toastT-=dt;
  if(B.phase==='banner'){B.bt-=dt;if(B.bt<=0){B.phase='spawn';B.queue=genWave(B.wave);B.st=0;}}
  else if(B.phase==='spawn'){B.st-=dt;if(B.st<=0&&B.queue.length){spawnGroup();B.st=Math.max(.35,1.3-B.wave*.07);}if(!B.queue.length)B.phase='clear';}
- else if(B.phase==='clear'&&!B.enemies.length){{const x=B.wave*12+(B.kills-(B.kBase||0))*2;B.kBase=B.kills;B.xpGain=(B.xpGain||0)+x;B.msgs=B.msgs||[];const l0=S.lvl;addXp(x,B.msgs);save();toast('+'+x+' XP'+(S.lvl>l0?' · Ниво '+S.lvl+'!':''));}if(B.wave>=B.last){endBattle(true);return;}B.wave++;B.phase='banner';B.bt=2.2;}
+ else if(B.phase==='clear'&&!B.enemies.length){{const x=B.wave*12+(B.kills-(B.kBase||0))*2;B.kBase=B.kills;B.xpGain=(B.xpGain||0)+x;B.msgs=B.msgs||[];const l0=S.lvl;addXp(x,B.msgs);addHeroXp(x,B.msgs);save();toast('+'+x+' XP'+(S.lvl>l0?' · Ниво '+S.lvl+'!':''));}if(B.wave>=B.last){endBattle(true);return;}B.wave++;B.phase='banner';B.bt=2.2;}
  for(const e of B.enemies){
   e.flash=Math.max(0,e.flash-dt);e.atk=Math.max(0,e.atk-dt);e.moving=false;e.blocked=false;
   if(e.slow>0)e.slow-=dt;
@@ -581,10 +612,12 @@ function update(dt){
   if(t){u.tx=t.x;u.ty=t.y-20;}
   else{const idle=(u.kind==='archer'?1:.35)/u.rate;if(u.cd<idle)u.cd=idle;continue;}
   if(u.cd>0)continue;
-  u.cd=1/u.rate;u.atk=.25;
-  if(u.kind==='knight'){dmgEnemy(t,u.dmg,u);B.fx.push({k:'slash',x:t.x,y:t.y,vx:0,vy:0,t:0,life:.2});sfx(220,.05,'square',.02);}
-  else{B.proj.push({x:u.x,y:u.y-12,tgt:t,lx:t.x,ly:t.y,dmg:u.dmg,sp:u.kind==='mage'?360:640,kind:u.kind,splash:u.splash,src:u,trail:[],elem:(u.ci>=0&&CMDS[u.ci].el)||u.el||null});sfx(u.kind==='mage'?520:380,.05,'triangle',.02);}
+  u.cd=1/u.rate;u.atk=.25;const am=1+(B.aura||0);
+  if(u.kind==='knight'&&!u.hero){dmgEnemy(t,u.dmg*am,u);B.fx.push({k:'slash',x:t.x,y:t.y,vx:0,vy:0,t:0,life:.2});sfx(220,.05,'square',.02);}
+  else{const pk=u.kind==='knight'?'archer':u.kind,el=(u.ci>=0&&CMDS[u.ci].el)||u.el||null;B.proj.push({x:u.x,y:u.y-12,tgt:t,lx:t.x,ly:t.y,dmg:u.dmg*am,sp:pk==='mage'?360:640,kind:pk,splash:u.splash,src:u,trail:[],elem:el});sfx(u.kind==='mage'?520:380,.05,'triangle',.02);
+   if(hSk(u,0)){let t2=null,b2=1e9;for(const e of B.enemies)if(!e.dead&&e!==t&&e.y>0){const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<=u.range&&d<b2){b2=d;t2=e;}}if(t2)B.proj.push({x:u.x,y:u.y-12,tgt:t2,lx:t2.x,ly:t2.y,dmg:u.dmg*am,sp:640,kind:pk,splash:0,src:u,trail:[],elem:el});}}
  }
+ let aura=0;for(const u of B.units)if(u.hero){if(u.kind==='knight'&&u.hlv>=3)aura=.12;heroSkills(u,dt);}B.aura=aura;
  for(const p of B.proj){
   if(!p.tgt.dead){p.lx=p.tgt.x;p.ly=p.tgt.y;}
   p.trail.push([p.x,p.y]);if(p.trail.length>8)p.trail.shift();
@@ -604,7 +637,7 @@ function update(dt){
 
 /* ============ ВХОД В БИТКА ============ */
 const varsOf=k=>['base',...Object.keys(k==='knight'?KUPG:EUPG).filter(v=>S.elu&&S.elu[v])];
-const cards=()=>{const a=['archer','knight','mage'];if(S.sel>=0&&S.owned.includes(S.sel))a.push('cmd');return a;};
+const cards=()=>['archer','knight','mage'];
 const cardRect=i=>({x:14+i*108,y:872,w:100,h:78});
 const RETREAT={x:W-100,y:10,w:90,h:34};
 const inR=(x,y,r)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
@@ -710,9 +743,9 @@ function drawBattle(){
  for(const u of B.units)if(u.guard){const x0=GX+(u.col-u.guard)*GAP,x1=GX+(u.col+u.guard)*GAP+CS;ctx.save();ctx.fillStyle='rgba(170,210,255,.10)';ctx.strokeStyle='rgba(190,225,255,.45)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);rr(Math.max(8,x0-4),GY-6,Math.min(W-8,x1+4)-Math.max(8,x0-4),2*GAP-4,14);ctx.fill();ctx.stroke();ctx.restore();}
  const all=[...B.units.map(u=>({y:u.y,u})),...B.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
  for(const o of all){
-  if(o.u){const u=o.u,sp=Math.min(1,u.born/.25),sz=(u.ci>=0?1.2:1)*(.6+.4*(1-Math.pow(1-sp,3))+(sp<1?0:0));
+  if(o.u){const u=o.u,sp=Math.min(1,u.born/.25),sz=(u.hero?.85:u.ci>=0?1.2:1)*(.6+.4*(1-Math.pow(1-sp,3))+(sp<1?0:0));
    drawHero(u.x,u.y,u.kind,u.ci,sz,u.flash,T,u);
-   hpbar(u.x,u.y+34,u.ci>=0?58:46,u.hp/u.maxhp);
+   if(u.hero)txt('Ур '+u.hlv,u.x,u.y+34,12,'#ffe9a6','center');else hpbar(u.x,u.y+34,u.ci>=0?58:46,u.hp/u.maxhp);
    if(u.up>0)txt('★'.repeat(u.up),u.x,u.y+48,11,'#ffd86b','center');
    if(u.gl>0)txt('▲'+u.gl,u.x+22,u.y-24,11,'#ffd86b','center');}
   else drawEnemy(o.e);}
@@ -781,16 +814,19 @@ function addXp(x,msgs){
 }
 function endBattle(win){
  if(!B||B.over)return;B.over=true;win=win===true;
- const gb=S.sel>=0&&S.owned.includes(S.sel)?cmdBonus(S.sel).gold:0;
- const base=Math.round((B.wave*25+B.kills*3)*(win?1.6:1)*(1+.08*S.lvl)*(1+gb)),gold=100,dia=Math.round(base*.2);
- const xp=B.xpGain||0,msgs=B.msgs||[];
+ const gb=heroSum('gold');
+ const base=Math.round((B.wave*25+B.kills*3)*(win?1.6:1)*(1+.08*S.lvl)*(1+gb)),gold=Math.round(100*(1+gb)),dia=Math.round(base*.2);
+ const xp=B.xpGain||0,msgs=B.msgs||[];if(win){msgs.push('Ниво '+B.L+' преминато! Следва ниво '+(B.L+1)+'.');S.level=B.L+1;}
+ if(hasTopItem()&&Math.random()<.1){const pool=[];for(const i of activeHeroes())for(const sl of SLOTS){const e=S.eq[i]||{},nt=(e[sl]===undefined?-1:e[sl])+1;if(nt<=4&&S.lvl>=ITEM_UNLOCK[nt])pool.push([i,sl,nt]);}
+  if(pool.length){const [i,sl,nt]=pool[Math.floor(Math.random()*pool.length)];(S.eq[i]=S.eq[i]||{})[sl]=nt;msgs.push('🎁 Трофей! '+CMDS[i].n.split(' ')[0]+' получава: '+itemName(sl,CMDS[i].c,nt));}
+  else{S.cr+=200;msgs.push('🎁 Трофей: +200 кристала');}}
  S.cr+=gold;S.dia+=dia;S.battles++;S.best=Math.max(S.best,B.wave);
  save();
- setTimeout(()=>showResult({win,gold,dia,xp,msgs,wave:B.wave,kills:B.kills}),700);
+ setTimeout(()=>showResult({L:B.L,win,gold,dia,xp,msgs,wave:B.wave,kills:B.kills}),700);
 }
 function showResult(r){
  scr.style.display='block';scr.className='';
- scr.innerHTML=`<h2>${r.win?'Победа! Нивото е преминато':'Край на битката'}</h2>
+ scr.innerHTML=`<h2>${r.win?'Победа! Ниво '+r.L+' преминато':'Ниво '+r.L+' — загуба'}</h2>
  <div class="card"><div class="row"><span>Достигната вълна</span><b>${r.wave}</b></div>
  <div class="row"><span>Убити врагове</span><b>${r.kills}</b></div>
  <div class="row"><span>Кристали</span><b class="cr">+${r.gold} ◆</b></div>
@@ -810,7 +846,7 @@ function showHome(){
  scr.innerHTML=`<h1>TOWER<br>CLASH</h1><div class="sub">Защити крепостта. Развий армията.</div>
  <div class="card"><div class="row"><b>Ниво ${S.lvl} · ${tierName(S.lvl)}</b><span>${purse()}</span></div>${xpBar()}
  <div class="small">Най-добра вълна: ${S.best} · Битки: ${S.battles}</div>
- ${c?`<div class="small">Командир в битка: <b>${c.n}</b></div>`:`<div class="small">Командири се отключват на ниво 10.</div>`}</div>
+ <div class="small">Кампания: ниво ${S.level||1} (${4+(((S.level||1)-1)%7)} вълни)</div>${c?`<div class="small">Герои на кулите: <b>${[S.sel,S.sel2].filter(i=>i>=0&&S.owned.includes(i)).map(i=>CMDS[i].n.split(' ')[0]).join(', ')}</b></div>`:`<div class="small">Героите се отключват на ниво 10.</div>`}</div>
  <button class="btn" onclick="startBattle()">В БИТКА</button>
  <button class="btn alt" onclick="showArmy()">Армия</button>
  <button class="btn alt" onclick="showCmd()">Командири и предмети</button>
@@ -853,11 +889,11 @@ function showCmd(){scr.className='';
  scr.innerHTML=`<h2>Командири</h2><div class="sub">${purse()} · Ниво ${S.lvl}</div>`+
  CMDS.map((c,i)=>{const own=S.owned.includes(i),un=S.lvl>=cmdUnlock(i);
   let act='';
-  if(own)act=S.sel===i?'<span class="tag">В БИТКА</span>':`<button class="btn sm" onclick="pickCmd(${i})">Избери</button>`;
+  if(own)act=`<div style="text-align:right"><button class="btn sm ${S.sel===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},0)">${S.sel===i?'✓ ':''}Лява кула</button><br><button class="btn sm ${S.sel2===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},1)">${S.sel2===i?'✓ ':''}Дясна кула</button></div>`;
   else if(un)act=`<button class="btn sm ${S.dia>=CMD_PRICE[i]/10?'':'dim'}" onclick="buyCmd(${i})">Купи ${CMD_PRICE[i]/10} диаманта</button>`;
   else act=`<span class="tag">ниво ${cmdUnlock(i)}</span>`;
   return `<div class="card ${viewCmd===i&&own?'sel':''} ${un||own?'':'lock'}" ${own?`onclick="viewCmd=${i};showCmd()"`:''}>
-   <div class="row"><div style="display:flex;gap:.7em;align-items:center">${portrait(c.el)}<div><b>${c.n}</b><span class="tag">${c.el?ELEM[c.el].name+' · ':''}${CLS_NAME[c.c]}</span><div class="small">Сила ×${cmdMult(i).toFixed(1)} кръв и щета${c.el?' · '+ELEM[c.el].desc:''}</div></div></div>${act}</div></div>`;}).join('')+
+   <div class="row"><div style="display:flex;gap:.7em;align-items:center">${portrait(c.el)}<div><b>${c.n}</b><span class="tag">${c.el?ELEM[c.el].name+' · ':''}${CLS_NAME[c.c]}</span><div class="small">Сила ×${cmdMult(i).toFixed(1)} кръв и щета${c.el?' · '+ELEM[c.el].desc:''}</div>${own?heroInfo(i):''}</div></div>${act}</div></div>`;}).join('')+
  items+`<button class="btn alt" onclick="showHome()">Назад</button>`;
 }
 function cmdItems(i){
@@ -870,7 +906,10 @@ function cmdItems(i){
   else btn=`<button class="btn sm ${S.cr>=ITEM_PRICE[nt]?'':'dim'}" onclick="buyItem(${i},'${s}')">${itemName(s,c.c,nt)}<br>${ITEM_PRICE[nt]} кристала</button>`;
   return `<div class="card"><div class="small">${SLOT_BG[s]}</div><div class="row"><div><b>${has?itemName(s,c.c,cur):'—'}</b><div class="small">${has?ITEM_EFFECT[s](cur):'Празно'}</div></div>${btn}</div></div>`;}).join('');
 }
-function pickCmd(i){S.sel=i;viewCmd=i;save();showCmd();}
+function heroInfo(i){const lv=hLv(i),h=(S.hl&&S.hl[i])||{lv:1,xp:0};
+ const bar=lv>=HMAX?'<div class="small gold">Максимално ниво</div>':`<div class="small">Ниво ${lv} · ${h.xp} / ${hNeed(lv)} XP</div><div class="bar"><i style="width:${100*h.xp/hNeed(lv)}%"></i></div>`;
+ return bar+HSK[CMDS[i].c].map(k=>`<div class="small" style="opacity:${lv>=k.l?1:.45}">${lv>=k.l?'★':'🔒 ниво '+k.l+':'} <b>${k.n}</b> — ${k.d}</div>`).join('');}
+function pickCmd(i,slot){if(slot===0){if(S.sel===i)S.sel=-1;else{if(S.sel2===i)S.sel2=-1;S.sel=i;}}else{if(S.sel2===i)S.sel2=-1;else{if(S.sel===i)S.sel=-1;S.sel2=i;}}viewCmd=i;save();showCmd();}
 function buyCmd(i){if(S.dia<CMD_PRICE[i]/10)return alert('Нямаш достатъчно диаманти.');S.dia-=CMD_PRICE[i]/10;S.owned.push(i);S.sel=i;viewCmd=i;save();showCmd();}
 function buyItem(i,s){const e=S.eq[i]=S.eq[i]||{};const nt=(e[s]===undefined?-1:e[s])+1;
  if(S.cr<ITEM_PRICE[nt])return alert('Нямаш достатъчно кристали.');S.cr-=ITEM_PRICE[nt];e[s]=nt;save();showCmd();}
