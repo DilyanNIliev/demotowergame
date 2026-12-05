@@ -105,7 +105,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=26; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=27; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -615,7 +615,7 @@ function update(dt){
     else{if(ownBusy||e.y<300||laneKnight(e.col)||B.units.some(o=>o!==u&&o.tgtE===e))continue;} // чужда лента без рицар: отива да я пази
     const d0=-e.y;if(d0<bd){bd=d0;tg=e;}}
    u.tgtE=tg;
-   let gx=u.hx,gy=u.hy;if(tg){gx=tg.x;gy=Math.max(u.hy-110,Math.min(u.hy,tg.y+28+tg.r));}
+   let gx=u.hx,gy=u.hy;if(tg)gx=tg.x; // само наляво/надясно, без излизане напред
    const mx=gx-u.x,my=gy-u.y,md=Math.hypot(mx,my);u.moving=md>3;
    if(md>3){const st=Math.min(md,170*dt);u.x+=mx/md*st;u.y+=my/md*st;u.ph=(u.ph||0)+dt*6;}
    u.lane=Math.max(0,Math.min(COLS-1,Math.round((u.x-GX-CS/2)/GAP)));}
