@@ -63,6 +63,21 @@ const ELEM={
 };
 const IMG={};
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg';}return IMG[k];}
+/* Спрайтове (PNG с прозрачност): assets/sprite_<ключ>.png. Добави ключа тук, когато файлът го има.
+   Ключове: base, lightning, fire, ice, poison. Подготовка на картинка: python3 tools/cutout.py */
+const SPRITES=[];
+const SPR={};
+function spr(k){if(!k||!SPRITES.includes(k))return null;if(!SPR[k]){SPR[k]=new Image();SPR[k].src='assets/sprite_'+k+'.png';}const i=SPR[k];return i.complete&&i.naturalWidth?i:null;}
+const sprKey=(kind,ci)=>kind==='archer'?(ci>=0?(CMDS[ci].el||null):'base'):null;
+function drawSprite(im,x,y,s,flash,t,atk,al,aim){
+ const H=96*s,Wd=H*im.naturalWidth/im.naturalHeight,feet=y+26*s,a=Math.min(1,atk/.25),dx=Math.cos(al),dy=Math.sin(al);
+ const bob=Math.sin(t*2.6+x*.05)*1.2*s;
+ ctx.save();ctx.fillStyle='rgba(0,0,0,.34)';ctx.beginPath();ctx.ellipse(x,feet-1*s,Math.min(26*s,Wd*.4),6.5*s,0,0,TAU);ctx.fill();
+ ctx.translate(x-dx*a*6*s,feet-dy*a*2*s);ctx.rotate(dx*.07*aim+Math.sin(t*1.7+x)*.012);ctx.scale(1+a*.04,1-a*.05+Math.sin(t*2.6+x*.05)*.008);
+ ctx.drawImage(im,-Wd/2,-H+bob*.4,Wd,H);
+ if(flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55;ctx.drawImage(im,-Wd/2,-H+bob*.4,Wd,H);}
+ ctx.restore();
+}
 const artKey=(kind,ci)=>ci>=0?(CMDS[ci].el||null):(kind==='archer'?'base':null);
 const portrait=k=>k?`<img src="assets/archer_${k}.jpg" style="width:3.4em;height:4.6em;object-fit:cover;object-position:50% 14%;border-radius:.6em;border:.1em solid rgba(255,255,255,.3);flex:none">`:'';
 const CMD_PRICE=[0,1500,3000,5000,8000,12000,17000,24000,32000,45000];
@@ -267,6 +282,8 @@ function drawHero(x,y,kind,ci,s,flash,t,u){
  if(kind==='archer'){
   Object.assign(o,{skin:SK.tan,tunic:['#97c25a','#628f33','#3f6620'],pants:'#6b5434',boot:'#3a2916',eye:'#3f7a3a'});
   const EL=cm&&CMDS[ci].el?ELEM[CMDS[ci].el]:null;if(EL){o.tunic=EL.tunic;o.eye=EL.col;}
+  const si=spr(sprKey(kind,ci));
+  if(si){drawSprite(si,x,y,s,flash,t,u.atk||0,al,aim);if(EL)elemFx(x,y,s,CMDS[ci].el,t);return;}
   const pre=()=>{capePre();ctx.save();ctx.rotate(.38);ctx.fillStyle='#7a4e26';ctx.strokeStyle=OUT;ctx.lineWidth=1.2;ctx.fillRect(9,-34,7,24);ctx.strokeRect(9,-34,7,24);
    for(let i=0;i<3;i++){ctx.strokeStyle='#e8d6a8';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(10.5+i*2.4,-34);ctx.lineTo(10.5+i*2.4,-41);ctx.stroke();ctx.fillStyle=['#d9534f','#f0f0f0','#d9534f'][i];ctx.fillRect(9.8+i*2.4,-42,1.6,4);}ctx.restore();};
   const post=()=>{
