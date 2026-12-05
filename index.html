@@ -105,7 +105,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=22; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=24; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -354,7 +354,7 @@ function drawHero(x,y,kind,ci,s,flash,t,u){
  let al=-Math.PI/2;if(u.tx!==undefined&&aim>0){al=Math.atan2(u.ty-y,u.tx-x);al=Math.max(-2.65,Math.min(-.5,al));}
  const elk=(cm&&CMDS[ci].el)||u.el||null,EL0=elk?ELEM[elk]:null;const hue=cm?(ci*37+10)%360:0,acc=EL0?EL0.col:cm?`hsl(${hue} 80% 52%)`:'#d9a441',acc2=EL0?EL0.tunic[2]:cm?`hsl(${hue} 75% 30%)`:'#8a5a1a';
  const look=[Math.cos(al)*aim,Math.sin(al)*aim*.6];
- const o={x,y,s,t,flash,look,ph:0,moving:false,eye:'#3a5a2a',hairCol:'#4a2e18',hairStyle:'short',mood:'brave'};
+ const o={x,y,s,t,flash,look,ph:u.ph||0,moving:!!u.moving,eye:'#3a5a2a',hairCol:'#4a2e18',hairStyle:'short',mood:'brave'};
  ctx.save();ctx.translate(x,y);ctx.scale(1,1);ctx.restore();
  const SH={L:[-11,-25],R:[11,-25]};
  ctx.save();
@@ -528,12 +528,12 @@ function mkUnit(kind,col,row,ci,el){
  const b=UNITS[kind],m=upMult(kind);let hp=b.hp*m*(kv?kv.hp:1),dmg=b.dmg*m*((el&&EUPG[el]&&!kv)?EUPG[el].mul:1)*(kv?kv.dmg:1),rate=b.rate*(1+.06*upN(kind)),dodge=0;
  if(ci>=0){const k=cmdBonus(ci),cm=cmdMult(ci);hp*=cm*k.hp;dmg*=cm*k.dmg;rate*=k.rate;dodge=k.dodge;}
  const c=cell(col,row);
- return {kind,ci,col,row,x:c.x,y:c.y,hp,maxhp:hp,dmg,range:(kv&&kv.range)||b.range,def:(kv&&kv.def)||0,guard:(kv&&kv.guard)||0,kv:kv?el:null,rate,cd:.3,splash:b.splash||0,dodge,flash:0,atk:0,born:0,aim:0,up:upN(kind),el:kv?null:(el||null),gl:0};
+ return {kind,ci,col,row,hx:c.x,hy:c.y,x:c.x,y:c.y,hp,maxhp:hp,dmg,range:(kv&&kv.range)||b.range,def:(kv&&kv.def)||0,guard:(kv&&kv.guard)||0,kv:kv?el:null,rate,cd:.3,splash:b.splash||0,dodge,flash:0,atk:0,born:0,aim:0,up:upN(kind),el:kv?null:(el||null),gl:0};
 }
 function startBattle(){
  scr.style.display='none';
  const L=S.level||1,lv=L-1;
- B={L,lv,last:4+(lv%7),theme:lv%4,dif:L===1?.6:1,cm:Math.pow(1.12,lv),hm:Math.pow(1.34,lv),dm:Math.pow(1.1,lv),units:[],enemies:[],proj:[],fx:[],txt:[],sup:Math.round(70*(1+heroSum('start'))),wave:1,phase:'banner',bt:2,queue:[],st:0,
+ B={L,lv,last:4+(lv%7),theme:lv%4,dif:L===1?.45:L===2?.5:L===3?.6:L===4?.75:L===5?.9:1,cm:1,hm:Math.pow(1.13,lv)*(1+.012*lv*lv),dm:1,units:[],enemies:[],proj:[],fx:[],txt:[],sup:Math.round(70*(1+heroSum('start'))),wave:1,phase:'banner',bt:2,queue:[],st:0,
     wallMax:Math.round((250+15*(S.lvl-1))*(1+heroSum('wall'))),kills:0,t:0,sel:'archer',av:{archer:'base',knight:'base'},over:false,toast:null,toastT:0,shake:0,hurt:0,mx:-1,my:-1};
  B.wall=B.wallMax;toast('Ниво '+L+' · '+THEMES[lv%4].name+' · '+B.last+' вълни');
  [S.sel,S.sel2].forEach((i,slot)=>{if(i>=0&&S.owned.includes(i)&&(slot===0||i!==S.sel))B.units.push(mkHero(slot,i));});
@@ -552,7 +552,7 @@ function spawnGroup(){
  const cnt=(t==='grunt'||t==='scout')?1+Math.floor(Math.random()*3):1,ws=B.wave-1;
  for(let i=0;i<cnt;i++){
   const d=EN[t],hp=d.hp*(1+.14*ws+.01*ws*ws)*B.dif*B.hm;
-  B.enemies.push({type:t,col,x:GX+col*GAP+CS/2+(i-(cnt-1)/2)*22+(Math.random()-.5)*8,y:-20-i*16,hp,maxhp:hp,dmg:d.dmg*(1+.06*ws)*(B.dif<1?.8:1)*B.dm,sp:d.sp,r:d.r,ai:d.ai,cd:d.ai*.6,flash:0,atk:0,ph:Math.random()*6});
+  B.enemies.push({type:t,col,x:GX+col*GAP+CS/2+(i-(cnt-1)/2)*22+(Math.random()-.5)*8,y:-20-i*16,hp,maxhp:hp,dmg:d.dmg*(B.dif<1?.8:1)*B.dm,sp:d.sp,r:d.r,ai:d.ai,cd:d.ai*.6,flash:0,atk:0,ph:Math.random()*6});
   if(i>0&&B.queue[0]===t)B.queue.shift();
  }
 }
@@ -591,7 +591,7 @@ function update(dt){
   if(e.slow>0)e.slow-=dt;
   if(e.dot>0){e.dot-=dt;e.dacc=(e.dacc||0)+dt;if(e.dacc>=.5){e.dacc-=.5;dmgEnemy(e,e.dotD*.5,null);}}
   if(e.dead)continue;
-  let bl=null;for(const u of B.units)if((u.col===e.col||(u.guard&&Math.abs(u.col-e.col)<=u.guard))&&(!bl||u.y<bl.y))bl=u;
+  let bl=null;for(const u of B.units){const ln=u.lane!==undefined?u.lane:u.col;if((ln===e.col||(u.guard&&Math.abs(ln-e.col)<=u.guard))&&(!bl||u.y<bl.y))bl=u;}
   const stop=bl?bl.y-30-e.r:WALL_Y-e.r;
   if(e.y<stop){e.moving=true;e.y=Math.min(stop,e.y+e.sp*(e.slow>0?.55:1)*dt);e.ph+=dt*e.sp*.2;if(Math.random()<dt*3)puff(e.x,e.y+16,1);}
   else{e.blocked=true;e.cd-=dt;if(e.cd<=0){e.cd=e.ai;e.atk=.25;
@@ -604,6 +604,14 @@ function update(dt){
  }
  for(const u of B.units){
   u.cd-=dt;u.flash=Math.max(0,u.flash-dt);u.atk=Math.max(0,u.atk-dt);u.born+=dt;
+  if(u.kind==='knight'&&!u.hero){ // рицарите излизат сами срещу наближаващ враг и се връщат на мястото си
+   let tg=null,bd=1e9;
+   for(const e of B.enemies){if(e.dead||e.y<0)continue;if(Math.abs(e.col-u.col)>1||Math.hypot(e.x-u.hx,e.y-u.hy)>200)continue;
+    if(e.col!==u.col&&(B.enemies.some(o=>!o.dead&&o.y>0&&o.col===u.col&&Math.hypot(o.x-u.hx,o.y-u.hy)<=240)||B.units.some(o=>o!==u&&o.kind==='knight'&&!o.hero&&(o.lane!==undefined?o.lane:o.col)===e.col)))continue;const d0=-e.y;if(d0<bd){bd=d0;tg=e;}}
+   let gx=u.hx,gy=u.hy;if(tg){gx=tg.x;gy=Math.max(u.hy-110,Math.min(u.hy,tg.y+28+tg.r));}
+   const mx=gx-u.x,my=gy-u.y,md=Math.hypot(mx,my);u.moving=md>3;
+   if(md>3){const st=Math.min(md,170*dt);u.x+=mx/md*st;u.y+=my/md*st;u.ph=(u.ph||0)+dt*6;}
+   u.lane=Math.max(0,Math.min(COLS-1,Math.round((u.x-GX-CS/2)/GAP)));}
   let t=null,bd=1e9;
   const ice=((u.ci>=0&&CMDS[u.ci].el)||u.el)==='ice';let ft=null,fd=1e9;
   for(const e of B.enemies){if(e.dead||e.y<0)continue;const d=Math.hypot(e.x-u.x,e.y-u.y)-e.r;if(d<=u.range&&d<bd){bd=d;t=e;}if(ice&&d<=u.range&&!(e.slow>0)&&d<fd){fd=d;ft=e;}}
@@ -740,7 +748,7 @@ function drawBattle(){
  ctx.setTransform(sc,0,0,sc,0,0);ctx.clearRect(0,0,W,H);
  ctx.save();if(B.shake>0)ctx.translate((Math.random()-.5)*7,(Math.random()-.5)*7);
  scene();drawCells();
- for(const u of B.units)if(u.guard){const x0=GX+(u.col-u.guard)*GAP,x1=GX+(u.col+u.guard)*GAP+CS;ctx.save();ctx.fillStyle='rgba(170,210,255,.10)';ctx.strokeStyle='rgba(190,225,255,.45)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);rr(Math.max(8,x0-4),GY-6,Math.min(W-8,x1+4)-Math.max(8,x0-4),2*GAP-4,14);ctx.fill();ctx.stroke();ctx.restore();}
+ for(const u of B.units)if(u.guard){const ln=u.lane!==undefined?u.lane:u.col,x0=GX+(ln-u.guard)*GAP,x1=GX+(ln+u.guard)*GAP+CS;ctx.save();ctx.fillStyle='rgba(170,210,255,.10)';ctx.strokeStyle='rgba(190,225,255,.45)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);rr(Math.max(8,x0-4),GY-6,Math.min(W-8,x1+4)-Math.max(8,x0-4),2*GAP-4,14);ctx.fill();ctx.stroke();ctx.restore();}
  const all=[...B.units.map(u=>({y:u.y,u})),...B.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
  for(const o of all){
   if(o.u){const u=o.u,sp=Math.min(1,u.born/.25),sz=(u.hero?.85:u.ci>=0?1.2:1)*(.6+.4*(1-Math.pow(1-sp,3))+(sp<1?0:0));
