@@ -29,7 +29,7 @@ h2{margin:.2em 0 .5em;text-align:center;color:#ffe08a;font-size:1.55em;text-shad
 .row{display:flex;gap:.6em;align-items:center;justify-content:space-between}
 .bar{height:.85em;background:rgba(0,0,0,.45);border-radius:1em;overflow:hidden;margin:.35em 0;border:.06em solid rgba(255,255,255,.12)}
 .bar>i{display:block;height:100%;background:linear-gradient(#ffe48a,#e59a1f);box-shadow:0 0 .6em rgba(255,190,50,.8)}
-.gold{color:#ffd86b;font-weight:800}
+.gold{color:#ffd86b;font-weight:800}.cr{color:#7fdcff;font-weight:800}.rb{color:#ff6a6a;font-weight:800}.dm{color:#d6f3ff;font-weight:800;text-shadow:0 0 .5em #7ab8ff}
 .small{font-size:.8em;opacity:.8}
 .tag{display:inline-block;padding:.1em .6em;border-radius:1em;font-size:.75em;background:rgba(255,255,255,.12);margin-left:.3em}
 .msg{background:linear-gradient(90deg,rgba(80,130,40,.8),rgba(40,80,30,.6));border-left:.3em solid #ffd86b;border-radius:.6em;padding:.45em .8em;margin:.35em 0}
@@ -178,9 +178,9 @@ const upMult=k=>1+.2*upN(k);
 const tierName=l=>l>=20?'Майстор':l>=10?'Елитен':'Новобранец';
 
 /* ============ ЗАПИС ============ */
-function defSave(){return {gold:100,xp:0,lvl:1,owned:[],eq:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0}};}
+function defSave(){return {cr:0,ruby:0,dia:0,xp:0,lvl:1,owned:[],eq:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0}};}
 let S=defSave();
-try{const r=JSON.parse(localStorage.getItem(SAVE));if(r)S=Object.assign(defSave(),r);}catch(e){}
+try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){S=Object.assign(defSave(),r);if(r.gold){S.cr+=r.gold;delete S.gold;}}}catch(e){}
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}};
 function cmdBonus(i){const e=S.eq[i]||{};const t=k=>(e[k]===undefined?-1:e[k])+1;
  return {dmg:1+.18*t('weapon'),hp:1+.25*t('armor'),rate:1+.08*t('ring'),dodge:.04*t('boots'),gold:.1*t('amulet')};}
@@ -639,7 +639,7 @@ cv.addEventListener('pointerdown',e=>{
    const inf=cardInfo(B.sel);
    if(!inf.unlocked){toast('Заключен войник');return;}
    if(B.sel==='cmd'&&B.units.some(u=>u.ci===S.sel)){toast('Командирът вече е на полето');return;}
-   if(B.sup<inf.cost){toast('Няма достатъчно провизии');return;}
+   if(B.sup<inf.cost){toast('Няма достатъчно злато');return;}
    B.sup-=inf.cost;B.units.push(mkUnit(inf.kind,c,rw,inf.ci));burst(cx+CS/2,cy+CS/2,'#ffd86b',8);sfx(500,.08,'triangle',.04);return;}
  }
 });
@@ -647,6 +647,7 @@ cv.addEventListener('pointermove',e=>{if(!B)return;const r=cv.getBoundingClientR
 
 /* ============ РИСУВАНЕ ============ */
 function pill(x,y,w,h){rr(x,y,w,h,h/2);ctx.fillStyle='rgba(12,16,28,.66)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1.5;ctx.stroke();}
+function coin(x,y,r,on){ctx.save();ctx.fillStyle=lg(x,y-r,x,y+r,on?'#fff1a8':'#ffd0c8',on?'#e59a1f':'#d8483c');ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(150,90,0,.7)';ctx.beginPath();ctx.arc(x,y,r*.62,0,TAU);ctx.stroke();ctx.restore();}
 function gem(x,y,r,col1,col2){ctx.fillStyle=lg(x,y-r,x,y+r,col1,col2);ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.8,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.8,y);ctx.closePath();ctx.fill();ctx.stroke();}
 function scene(world){
  ctx.drawImage(BG,0,0,W,H);torches();
@@ -708,8 +709,8 @@ function drawBattle(){
 function drawHUD(){
  pill(12,12,130,34);ctx.fillStyle=lg(0,14,0,44,'#ffe27a','#e08a1f');ctx.beginPath();ctx.moveTo(24,20);ctx.lineTo(24,38);ctx.lineTo(40,29);ctx.closePath();ctx.fill();
  txt('Вълна '+B.wave,48,30,18,'#ffe9a6');
- pill(12,54,208,26);ctx.save();rr(14,56,204,22,11);ctx.clip();ctx.fillStyle=lg(0,56,0,78,'#5fd0ff','#1f78d8');ctx.fillRect(14,56,204*B.sup/300,22);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(14,56,204*B.sup/300,8);ctx.restore();
- gem(30,67,8,'#c8f4ff','#2aa0e8');txt(String(Math.floor(B.sup)),46,67,14,'#fff');
+ pill(12,54,208,26);ctx.save();rr(14,56,204,22,11);ctx.clip();ctx.fillStyle=lg(0,56,0,78,'#ffe48a','#e59a1f');ctx.fillRect(14,56,204*B.sup/300,22);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(14,56,204*B.sup/300,8);ctx.restore();
+ coin(30,67,8,true);txt(String(Math.floor(B.sup)),46,67,14,'#fff');
  pill(12,88,100,24);txt('☠',24,100,14,'#ffb0a0');txt(String(B.kills),44,100,14,'#fff');
  rr(RETREAT.x,RETREAT.y,RETREAT.w,RETREAT.h,17);ctx.fillStyle=lg(0,RETREAT.y,0,RETREAT.y+RETREAT.h,'#e8574a','#9a2a24');ctx.fill();ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1.5;ctx.stroke();
  txt('Отстъпи',RETREAT.x+RETREAT.w/2,RETREAT.y+RETREAT.h/2,14,'#fff','center');
@@ -727,7 +728,7 @@ function drawHUD(){
   else drawHero(r.x+r.w/2,ry+41,inf.kind,inf.ci,.5,0,T,null);
   ctx.restore();
   txt(inf.name,r.x+r.w/2,ry+r.h-19,12,'#fff','center');
-  gem(r.x+r.w/2-14,ry+r.h-8,6,afford?'#c8f4ff':'#ffc0b8',afford?'#2aa0e8':'#d8483c');txt(String(inf.cost),r.x+r.w/2+2,ry+r.h-8,13,afford?'#9fe6ff':'#ff8a7a','left');
+  coin(r.x+r.w/2-14,ry+r.h-8,6,afford);txt(String(inf.cost),r.x+r.w/2+2,ry+r.h-8,13,afford?'#9fe6ff':'#ff8a7a','left');
   if(!inf.unlocked){rr(r.x,ry,r.w,r.h,14);ctx.fillStyle='rgba(6,8,14,.8)';ctx.fill();txt('🔒',r.x+r.w/2,ry+28,20,'#fff','center');txt('Ниво '+inf.need,r.x+r.w/2,ry+r.h-18,14,'#ffd86b','center');}
  });
  if(B.phase==='banner'&&!B.over){const a=Math.min(1,B.bt,(2-B.bt+.4)*2),w=300*Math.min(1,(2.2-B.bt)*4+.2);ctx.globalAlpha=Math.max(0,a);
@@ -753,10 +754,10 @@ function draw(){if(B)drawBattle();else drawMenu();}
 function endBattle(){
  if(!B||B.over)return;B.over=true;
  const gb=S.sel>=0&&S.owned.includes(S.sel)?cmdBonus(S.sel).gold:0;
- const gold=Math.round((B.wave*25+B.kills*3)*(1+.08*S.lvl)*(1+gb));
+ const gold=Math.round((B.wave*25+B.kills*3)*(1+.08*S.lvl)*(1+gb)),ruby=Math.round(gold*.8),dia=Math.round(gold*.2);
  const xp=B.wave*12+B.kills*2;
  const msgs=[],oldLvl=S.lvl;
- S.gold+=gold;S.xp+=xp;S.battles++;S.best=Math.max(S.best,B.wave);
+ S.cr+=gold;S.ruby+=ruby;S.dia+=dia;S.xp+=xp;S.battles++;S.best=Math.max(S.best,B.wave);
  while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;msgs.push('Ниво '+S.lvl+'! Войниците ти стават по-силни.');
   for(const [k,u] of Object.entries(UNITS))if(u.unlock===S.lvl)msgs.push('Нов войник: '+u.name+'!');
   if(S.lvl===5)msgs.push('Отключени са подобрения за Рицари и Стрелци (меню Армия)!');
@@ -765,14 +766,16 @@ function endBattle(){
   ITEM_UNLOCK.forEach((l,t)=>{if(l===S.lvl&&t>0)msgs.push('Нови предмети: '+ADJ[t][0]+' ниво на екипировката!');});
   if(S.lvl===10||S.lvl===20)msgs.push('Войниците се издигат в ранг: '+tierName(S.lvl)+'!');}
  save();
- setTimeout(()=>showResult({gold,xp,msgs,wave:B.wave,kills:B.kills}),700);
+ setTimeout(()=>showResult({gold,ruby,dia,xp,msgs,wave:B.wave,kills:B.kills}),700);
 }
 function showResult(r){
  scr.style.display='block';scr.className='';
  scr.innerHTML=`<h2>Край на битката</h2>
  <div class="card"><div class="row"><span>Достигната вълна</span><b>${r.wave}</b></div>
  <div class="row"><span>Убити врагове</span><b>${r.kills}</b></div>
- <div class="row"><span>Награда</span><b class="gold">+${r.gold} злато</b></div>
+ <div class="row"><span>Кристали</span><b class="cr">+${r.gold} ◆</b></div>
+ <div class="row"><span>Червени камъни</span><b class="rb">+${r.ruby} ◆</b></div>
+ <div class="row"><span>Диаманти</span><b class="dm">+${r.dia} ◆</b></div>
  <div class="row"><span>Опит</span><b>+${r.xp} XP</b></div></div>
  ${r.msgs.map(m=>`<div class="msg">${m}</div>`).join('')}
  ${xpBar()}
@@ -786,7 +789,7 @@ function showHome(){
  B=null;scr.style.display='block';scr.className='home';
  const c=S.sel>=0&&S.owned.includes(S.sel)?CMDS[S.sel]:null;
  scr.innerHTML=`<h1>TOWER<br>CLASH</h1><div class="sub">Защити крепостта. Развий армията.</div>
- <div class="card"><div class="row"><b>Ниво ${S.lvl} · ${tierName(S.lvl)}</b><span class="gold">${S.gold} злато</span></div>${xpBar()}
+ <div class="card"><div class="row"><b>Ниво ${S.lvl} · ${tierName(S.lvl)}</b><span>${purse()}</span></div>${xpBar()}
  <div class="small">Най-добра вълна: ${S.best} · Битки: ${S.battles}</div>
  ${c?`<div class="small">Командир в битка: <b>${c.n}</b></div>`:`<div class="small">Командири се отключват на ниво 10.</div>`}</div>
  <button class="btn" onclick="startBattle()">В БИТКА</button>
@@ -794,6 +797,7 @@ function showHome(){
  <button class="btn alt" onclick="showCmd()">Командири и предмети</button>
  <div style="text-align:center;margin-top:1em"><button class="btn sm dim" onclick="resetAll()">Нулирай прогреса</button></div>`;
 }
+const purse=()=>`<span class="cr">${S.cr} кристала</span> · <span class="rb">${S.ruby} рубина</span> · <span class="dm">${S.dia} диаманта</span>`;
 function resetAll(){if(confirm('Да изтрия ли целия прогрес?')){S=defSave();save();showHome();}}
 function upgHtml(k){
  if(!UPGRADABLE[k])return S.lvl>=5?'<div class="small">Подобрения: скоро</div>':'';
@@ -802,16 +806,16 @@ function upgHtml(k){
  if(S.lvl<UPG_LVL[0])return `<div class="small">Подобрения се отключват на ниво ${UPG_LVL[0]}</div>`;
  if(n>=5)act='<span class="tag">МАКС</span>';
  else if(S.lvl<UPG_LVL[n])act=`<span class="tag">следващо: ниво ${UPG_LVL[n]}</span>`;
- else act=`<button class="btn sm ${S.gold>=UPG_COST[n]?'':'dim'}" onclick="buyUp('${k}')">Подобри ${UPG_COST[n]} злато</button>`;
+ else act=`<button class="btn sm ${S.cr>=UPG_COST[n]?'':'dim'}" onclick="buyUp('${k}')">Подобри ${UPG_COST[n]} кристала</button>`;
  return `<div class="row" style="margin-top:.4em"><div><span class="gold">${stars}</span><div class="small">Всяка звезда: +20% кръв и щета${k==='archer'?', +6% скорост':''}</div></div>${act}</div>`;
 }
-function buyUp(k){const n=upN(k);if(n>=5||S.lvl<UPG_LVL[n])return;if(S.gold<UPG_COST[n])return alert('Нямаш достатъчно злато.');
- S.gold-=UPG_COST[n];S.up[k]=n+1;save();showArmy();}
+function buyUp(k){const n=upN(k);if(n>=5||S.lvl<UPG_LVL[n])return;if(S.cr<UPG_COST[n])return alert('Нямаш достатъчно кристали.');
+ S.cr-=UPG_COST[n];S.up[k]=n+1;save();showArmy();}
 function showArmy(){scr.className='';
  const m=1+.12*(S.lvl-1);
- scr.innerHTML=`<h2>Армия</h2><div class="sub">Ниво ${S.lvl} · ранг ${tierName(S.lvl)} · +${Math.round((m-1)*100)}% към всички войници · <span class="gold">${S.gold} злато</span></div>`+
+ scr.innerHTML=`<h2>Армия</h2><div class="sub">Ниво ${S.lvl} · ранг ${tierName(S.lvl)} · +${Math.round((m-1)*100)}% към всички войници · <span>${purse()}</span></div>`+
  Object.entries(UNITS).map(([k,u])=>{const ok=S.lvl>=u.unlock,um=upMult(k);
-  return `<div class="card ${ok?'':'lock'}"><div style="display:flex;gap:.7em">${k==='archer'?portrait('base'):''}<div style="flex:1"><div class="row"><b>${ok?tierName(S.lvl)+' ':''}${u.name}</b>${ok?`<span class="tag">${u.cost} провизии</span>`:`<span class="tag">ниво ${u.unlock}</span>`}</div>
+  return `<div class="card ${ok?'':'lock'}"><div style="display:flex;gap:.7em">${k==='archer'?portrait('base'):''}<div style="flex:1"><div class="row"><b>${ok?tierName(S.lvl)+' ':''}${u.name}</b>${ok?`<span class="tag">${u.cost} злато</span>`:`<span class="tag">ниво ${u.unlock}</span>`}</div>
   <div class="small">${u.desc}</div>
   <div class="small">Кръв ${Math.round(u.hp*m*um)} · Щета ${Math.round(u.dmg*m*um)} · Скорост ${(u.rate*(1+.06*upN(k))).toFixed(2)}/с${u.splash?' · Площ':''}</div>${ok?upgHtml(k):''}</div></div></div>`;}).join('')+
  `<button class="btn alt" onclick="showHome()">Назад</button>`;
@@ -819,11 +823,11 @@ function showArmy(){scr.className='';
 let viewCmd=0;
 function showCmd(){scr.className='';
  const items=S.owned.includes(viewCmd)?cmdItems(viewCmd):'';
- scr.innerHTML=`<h2>Командири</h2><div class="sub"><span class="gold">${S.gold} злато</span> · Ниво ${S.lvl}</div>`+
+ scr.innerHTML=`<h2>Командири</h2><div class="sub">${purse()} · Ниво ${S.lvl}</div>`+
  CMDS.map((c,i)=>{const own=S.owned.includes(i),un=S.lvl>=cmdUnlock(i);
   let act='';
   if(own)act=S.sel===i?'<span class="tag">В БИТКА</span>':`<button class="btn sm" onclick="pickCmd(${i})">Избери</button>`;
-  else if(un)act=`<button class="btn sm ${S.gold>=CMD_PRICE[i]?'':'dim'}" onclick="buyCmd(${i})">Купи ${CMD_PRICE[i]}</button>`;
+  else if(un)act=`<button class="btn sm ${S.dia>=CMD_PRICE[i]/10?'':'dim'}" onclick="buyCmd(${i})">Купи ${CMD_PRICE[i]/10} диаманта</button>`;
   else act=`<span class="tag">ниво ${cmdUnlock(i)}</span>`;
   return `<div class="card ${viewCmd===i&&own?'sel':''} ${un||own?'':'lock'}" ${own?`onclick="viewCmd=${i};showCmd()"`:''}>
    <div class="row"><div style="display:flex;gap:.7em;align-items:center">${portrait(c.el)}<div><b>${c.n}</b><span class="tag">${c.el?ELEM[c.el].name+' · ':''}${CLS_NAME[c.c]}</span><div class="small">Сила ×${cmdMult(i).toFixed(1)} кръв и щета${c.el?' · '+ELEM[c.el].desc:''}</div></div></div>${act}</div></div>`;}).join('')+
@@ -836,13 +840,13 @@ function cmdItems(i){
   let btn='';
   if(nt>4)btn='<span class="tag">МАКС</span>';
   else if(S.lvl<ITEM_UNLOCK[nt])btn=`<span class="tag">${ADJ[nt][0]}… ниво ${ITEM_UNLOCK[nt]}</span>`;
-  else btn=`<button class="btn sm ${S.gold>=ITEM_PRICE[nt]?'':'dim'}" onclick="buyItem(${i},'${s}')">${itemName(s,c.c,nt)}<br>${ITEM_PRICE[nt]} злато</button>`;
+  else btn=`<button class="btn sm ${S.ruby>=ITEM_PRICE[nt]?'':'dim'}" onclick="buyItem(${i},'${s}')">${itemName(s,c.c,nt)}<br>${ITEM_PRICE[nt]} рубина</button>`;
   return `<div class="card"><div class="small">${SLOT_BG[s]}</div><div class="row"><div><b>${has?itemName(s,c.c,cur):'—'}</b><div class="small">${has?ITEM_EFFECT[s](cur):'Празно'}</div></div>${btn}</div></div>`;}).join('');
 }
 function pickCmd(i){S.sel=i;viewCmd=i;save();showCmd();}
-function buyCmd(i){if(S.gold<CMD_PRICE[i])return alert('Нямаш достатъчно злато.');S.gold-=CMD_PRICE[i];S.owned.push(i);S.sel=i;viewCmd=i;save();showCmd();}
+function buyCmd(i){if(S.dia<CMD_PRICE[i]/10)return alert('Нямаш достатъчно диаманти.');S.dia-=CMD_PRICE[i]/10;S.owned.push(i);S.sel=i;viewCmd=i;save();showCmd();}
 function buyItem(i,s){const e=S.eq[i]=S.eq[i]||{};const nt=(e[s]===undefined?-1:e[s])+1;
- if(S.gold<ITEM_PRICE[nt])return alert('Нямаш достатъчно злато.');S.gold-=ITEM_PRICE[nt];e[s]=nt;save();showCmd();}
+ if(S.ruby<ITEM_PRICE[nt])return alert('Нямаш достатъчно рубини.');S.ruby-=ITEM_PRICE[nt];e[s]=nt;save();showCmd();}
 
 /* ============ ЦИКЪЛ ============ */
 let last=performance.now();
