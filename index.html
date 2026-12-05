@@ -78,7 +78,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=18; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=19; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -549,6 +549,7 @@ function elemHit(p){const E=ELEM[p.elem],t=p.tgt;burst(p.lx,p.ly,E.col,12);ring(
  else{igniteDot(t,5,4,E.rgb);puff(p.lx,p.ly,3);}
 }
 function update(dt){
+ if(B.pop)return;
  B.t+=dt;B.shake=Math.max(0,B.shake-dt);B.hurt=Math.max(0,B.hurt-dt);
  if(B.toastT>0)B.toastT-=dt;
  if(B.phase==='banner'){B.bt-=dt;if(B.bt<=0){B.phase='spawn';B.queue=genWave(B.wave);B.st=0;}}
@@ -609,24 +610,47 @@ const RETREAT={x:W-100,y:10,w:90,h:34};
 const inR=(x,y,r)=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
 function cardInfo(k){
  if(k==='cmd'){const c=CMDS[S.sel];return {kind:c.c,ci:S.sel,cost:CMD_COST,name:c.n.split(' ')[0],unlocked:true};}
- const u=UNITS[k],av=B&&B.av&&B.av[k],tb=k==='knight'?KUPG:EUPG;if((k==='archer'||k==='knight')&&av&&av!=='base'&&tb[av])return {kind:k,ci:-1,el:av,cost:tb[av].gold,name:tb[av].n.split(' ')[0],unlocked:true,many:true};
- return {kind:k,ci:-1,el:null,cost:u.cost,name:u.name,unlocked:S.lvl>=u.unlock,need:u.unlock,many:(k==='archer'||k==='knight')&&varsOf(k).length>1};
+ const u=UNITS[k];return {kind:k,ci:-1,el:null,cost:u.cost,name:u.name,unlocked:S.lvl>=u.unlock,need:u.unlock,many:false};
+}
+/* Меню на войник: вдигни ниво или смени с елементен/цветен вариант */
+function openPop(u){
+ const opts=[];
+ if(u.gl<GUP_MAX)opts.push({t:'▲ Вдигни ниво (+10% щета)',sub:'ниво '+u.gl+' → '+(u.gl+1),cost:GUP_COST,act:()=>{u.gl++;u.dmg*=1.1;floatText(u.x,u.y-46,'+10% щета','#ffd86b',14);burst(u.x,u.y,'#ffd86b',8);sfx(760,.08,'triangle',.04);}});
+ else opts.push({t:'Максимално ниво',sub:'',cost:0,dis:true});
+ if(u.ci<0&&!u.el&&!u.kv&&(u.kind==='archer'||u.kind==='knight')){
+  const tb=u.kind==='knight'?KUPG:EUPG;
+  for(const [k,e] of Object.entries(tb))if(S.elu&&S.elu[k])opts.push({t:'⇄ Смени: '+e.n,sub:e.d,cost:e.gold,act:()=>{const nu=mkUnit(u.kind,u.col,u.row,-1,k);nu.gl=u.gl;nu.dmg*=Math.pow(1.1,u.gl);nu.born=.25;B.units[B.units.indexOf(u)]=nu;burst(u.x,u.y,'#9fd8ff',14);ring(u.x,u.y,40,'255,255,255');sfx(640,.1,'triangle',.04);}});
+  if(!Object.keys(tb).some(k=>S.elu&&S.elu[k]))opts.push({t:'Цветни варианти',sub:'отключи ги в меню Армия',cost:0,dis:true});}
+ B.pop={u,opts};
+}
+const popRect=(i,n)=>({x:40,y:300+i*74,w:370,h:66});
+function popClick(x,y){const P=B.pop;
+ for(let i=0;i<P.opts.length;i++){const o=P.opts[i];if(inR(x,y,popRect(i)) ){if(o.dis||!o.act)return;if(B.sup<o.cost){toast('Няма достатъчно злато');return;}B.sup-=o.cost;o.act();B.pop=null;return;}}
+ B.pop=null;}
+function drawPop(){const P=B.pop;if(!P)return;
+ ctx.fillStyle='rgba(6,8,16,.62)';ctx.fillRect(0,0,W,H);
+ txt('Избери действие',W/2,272,18,'#ffe9a6','center');
+ P.opts.forEach((o,i)=>{const r=popRect(i),ok=!o.dis&&B.sup>=o.cost;
+  rr(r.x,r.y,r.w,r.h,16);ctx.fillStyle=lg(0,r.y,0,r.y+r.h,o.dis?'rgba(60,64,76,.9)':ok?'#7fcf3a':'#5a5f6c',o.dis?'rgba(38,42,52,.9)':ok?'#3f8212':'#3a3e48');ctx.fill();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.stroke();
+  txt(o.t,r.x+14,r.y+23,15,'#fff');txt(o.sub||'',r.x+14,r.y+46,11,'rgba(255,255,255,.8)');
+  if(!o.dis){coin(r.x+r.w-52,r.y+r.h/2,8,ok);txt(String(o.cost),r.x+r.w-38,r.y+r.h/2,15,ok?'#fff2b0':'#ff9a8a');}});
+ txt('Натисни извън менюто, за да затвориш',W/2,300+P.opts.length*74+14,12,'rgba(255,255,255,.7)','center');
 }
 cv.addEventListener('pointerdown',e=>{
  if(!B)return;
  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
  B.mx=x;B.my=y;
  if(B.over)return;
+ if(B.pop){popClick(x,y);return;}
  if(inR(x,y,RETREAT)){endBattle();return;}
  const cs=cards();
  for(let i=0;i<cs.length;i++)if(inR(x,y,cardRect(i))){const inf=cardInfo(cs[i]);if(!inf.unlocked){toast('Отключва се на ниво '+inf.need);return;}
-  if((cs[i]==='archer'||cs[i]==='knight')&&B.sel===cs[i]){const v=varsOf(cs[i]);if(v.length>1){B.av[cs[i]]=v[(v.indexOf(B.av[cs[i]]||'base')+1)%v.length];sfx(700,.04);return;}}
   B.sel=cs[i];sfx(600,.04);return;}
  for(let c=0;c<COLS;c++)for(let rw=0;rw<ROWS;rw++){
   const cx=GX+c*GAP,cy=GY+rw*GAP;
   if(x>=cx-3&&x<=cx+CS+3&&y>=cy-3&&y<=cy+CS+3){
    const own=B.units.find(u=>u.col===c&&u.row===rw);
-   if(own){if(own.gl>=GUP_MAX){toast('Максимално подобрение');return;}if(B.sup<GUP_COST){toast('Подобрение: '+GUP_COST+' злато (+10% щета)');return;}B.sup-=GUP_COST;own.gl++;own.dmg*=1.1;floatText(own.x,own.y-46,'+10% щета','#ffd86b',14);burst(own.x,own.y,'#ffd86b',8);sfx(760,.08,'triangle',.04);return;}
+   if(own){openPop(own);return;}
    const inf=cardInfo(B.sel);
    if(!inf.unlocked){toast('Заключен войник');return;}
    if(B.sel==='cmd'&&B.units.some(u=>u.ci===S.sel)){toast('Командирът вече е на полето');return;}
@@ -724,7 +748,8 @@ function drawHUD(){
   coin(r.x+r.w/2-14,ry+r.h-8,6,afford);txt(String(inf.cost),r.x+r.w/2+2,ry+r.h-8,13,afford?'#9fe6ff':'#ff8a7a','left');
   if(!inf.unlocked){rr(r.x,ry,r.w,r.h,14);ctx.fillStyle='rgba(6,8,14,.8)';ctx.fill();txt('🔒',r.x+r.w/2,ry+28,20,'#fff','center');txt('Ниво '+inf.need,r.x+r.w/2,ry+r.h-18,14,'#ffd86b','center');}
  });
- if(B.phase==='banner'&&!B.over){const a=Math.min(1,B.bt,(2-B.bt+.4)*2),w=300*Math.min(1,(2.2-B.bt)*4+.2);ctx.globalAlpha=Math.max(0,a);
+ drawPop();
+ if(B.phase==='banner'&&!B.over&&!B.pop){const a=Math.min(1,B.bt,(2-B.bt+.4)*2),w=300*Math.min(1,(2.2-B.bt)*4+.2);ctx.globalAlpha=Math.max(0,a);
   const g=ctx.createLinearGradient(W/2-220,0,W/2+220,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(W/2-220,290,440,100);
   ctx.font='900 46px "Trebuchet MS",system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=7;ctx.strokeStyle='#4a2a08';ctx.strokeText('ВЪЛНА '+B.wave,W/2,325);
   ctx.fillStyle=lg(0,300,0,350,'#fff3b0','#f0a020');ctx.fillText('ВЪЛНА '+B.wave,W/2,325);
