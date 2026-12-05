@@ -53,10 +53,10 @@ const UNITS={
 /* Елементни стрелци: отключват се с кристали в меню Армия, купуват се в битка със злато.
    Умение (крачка = 1 секунда): огън запалва целта и до 2 близки по 3/крачка · отрова само целта по 5/крачка ·
    мълния ½ щета на най-близките (около 20px) · лед забавя целта 4 крачки и стреля по различна цел. */
-const EUPG={fire:{n:'Огнен стрелец',cost:300,mul:1.35,gold:45,d:'Запалва целта и до 2 близки врага: 3 щета на крачка.'},
- poison:{n:'Отровен стрелец',cost:300,mul:1.35,gold:45,d:'Отравя само уцелената цел: 5 щета на крачка.'},
- lightning:{n:'Мълниен стрелец',cost:400,mul:1.3,gold:45,d:'Удря и най-близките около целта (≈20px) за ½ щета.'},
- ice:{n:'Леден стрелец',cost:400,mul:1.3,gold:45,d:'Забавя целта 4 крачки; всеки път стреля по друга цел.'}};
+const EUPG={fire:{n:'Огнен стрелец',cost:300,mul:1.5,gold:45,d:'Запалва целта и до 2 близки врага: 3 щета на крачка.'},
+ poison:{n:'Отровен стрелец',cost:300,mul:1.5,gold:45,d:'Отравя само уцелената цел: 5 щета на крачка.'},
+ lightning:{n:'Мълниен стрелец',cost:400,mul:1.5,gold:45,d:'Удря и най-близките около целта (≈20px) за ½ щета.'},
+ ice:{n:'Леден стрелец',cost:400,mul:1.5,gold:45,d:'Забавя целта 4 крачки; всеки път стреля по друга цел.'}};
 /* Рицарски разновидности (отключват се с кристали): черен — много щета; червен — копие, по-далеч, повече щета и кръв; бял — огромна защита, пази 3 пътеки. */
 const KUPG={black:{n:'Черен рицар',cost:400,gold:60,hp:1.15,dmg:1.8,d:'Много щета, малко повече кръв.'},
  red:{n:'Червен рицар',cost:350,gold:55,hp:1.3,dmg:1.3,range:150,d:'Копие: удря по-надалеч. Повече щета и кръв.'},
@@ -121,7 +121,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=39; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=44; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -164,7 +164,9 @@ function itemName(slot,cls,t){
  const base={weapon:WEAP[cls],armor:ARM[cls],ring:'Пръстен',boots:'Ботуши',amulet:'Амулет'}[slot];
  return ADJ[t][g]+' '+base;
 }
-const ITEM_EFFECT={weapon:t=>`+${18*(t+1)}% щета${t>=4?' · 10% шанс за нов предмет след битка':''}`,armor:t=>`+${10*(t+1)}% кръв на крепостта${t>=4?' · 10% шанс за нов предмет след битка':''}`,ring:t=>`+${8*(t+1)}% скорост на атака${t>=4?' · 10% шанс за нов предмет след битка':''}`,boots:t=>`+${10*(t+1)}% начално злато в битка${t>=4?' · 10% шанс за нов предмет след битка':''}`,amulet:t=>`+${10*(t+1)}% по-добри награди след битка${t>=4?' · 10% шанс за нов предмет след битка':''}`};
+const ITEM_UNIT={weapon:[18,'% щета'],armor:[10,'% кръв на крепостта'],ring:[8,'% скорост на атака'],boots:[10,'% начално злато в битка'],amulet:[10,'% по-добри награди след битка']};
+const effText=(slot,t,f)=>'+'+Math.round(ITEM_UNIT[slot][0]*(t+1)*(f||1))+ITEM_UNIT[slot][1]+(t>=4?' · 10% шанс за нов предмет след битка':'');
+const ivName=(k,t)=>itemName(ivSlot(k),ivCls(k),t),ivNext=k=>(S.it[k]===undefined?-1:S.it[k])+1;
 const EN={
  grunt:{hp:30,dmg:10,sp:38,r:15,ai:1,w:'Пехотинец'},
  scout:{hp:18,dmg:10,sp:82,r:12,ai:.9,w:'Скаут'},
@@ -185,19 +187,25 @@ const need=l=>60+45*l;
 const WALL_COST=[150,350,600,1000,1500],WALL_LVL=2,wallHpMul=()=>1+.2*upN('wall'),wallSpike=()=>6*upN('wall');
 const UPG_LVL=[5,8,11,14,17],UPG_COST=[200,400,700,1100,1600],UPGRADABLE={archer:1,knight:1};
 const upN=k=>(S.up&&S.up[k])||0;
-const upMult=k=>1+.2*upN(k);
+const upMult=k=>1+.2*upN(k),upDmg=k=>k==='archer'?1+.3*upN(k):upMult(k);
 const tierName=l=>l>=20?'Майстор':l>=10?'Елитен':'Новобранец';
 
 /* ============ ЗАПИС ============ */
-function defSave(){return {level:1,sel2:-1,hl:{},elu:{},cr:0,dia:0,xp:0,lvl:1,owned:[],eq:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0,wall:0}};}
+function defSave(){return {level:1,sel2:-1,hl:{},elu:{},cr:0,dia:0,xp:0,lvl:1,owned:[],eq:{},it:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0,wall:0}};}
 let S=defSave();
 try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){S=Object.assign(defSave(),r);if(r.gold){S.cr+=r.gold;delete S.gold;}if(r.ruby){S.cr+=r.ruby;delete S.ruby;}if(!r.level)S.level=Math.max(1,Math.min(7,(r.battles||0)+1));}}catch(e){}
+S.it=S.it||{};S.eq=S.eq||{};for(const i of Object.keys(S.eq))for(const sl of Object.keys(S.eq[i])){const v=S.eq[i][sl];if(typeof v==='number'){const k=(sl==='weapon'||sl==='armor')?sl+'_'+(CMDS[i]?CMDS[i].c:'archer'):sl;S.it[k]=Math.max(S.it[k]===undefined?-1:S.it[k],v);S.eq[i][sl]=k;}}
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}};
-function cmdBonus(i){const e=S.eq[i]||{};const t=k=>(e[k]===undefined?-1:e[k])+1;
+/* Общи предмети: купуват се веднъж (S.it[вариант]=ниво) и се слагат на всеки герой (S.eq[герой][слот]=вариант).
+   Оръжие и броня са за клас — на друг клас дават само половината ефект. */
+const IVARS=['weapon_archer','weapon_mage','weapon_knight','armor_archer','armor_mage','armor_knight','ring','boots','amulet'];
+const ivSlot=k=>k.split('_')[0],ivCls=k=>k.split('_')[1]||null;
+function eqInfo(i,slot){const k=(S.eq[i]||{})[slot];if(!k||S.it[k]===undefined)return null;const c=ivCls(k);return {key:k,t:S.it[k],f:(!c||c===CMDS[i].c)?1:.5};}
+function cmdBonus(i){const t=k=>{const q=eqInfo(i,k);return q?(q.t+1)*q.f:0;};
  return {dmg:1+.18*t('weapon'),hp:1,rate:1+.08*t('ring'),dodge:0,wall:.1*t('armor'),start:.1*t('boots'),gold:.1*t('amulet')};}
 const activeHeroes=()=>[S.sel,S.sel2].filter((i,k,a)=>i>=0&&S.owned.includes(i)&&a.indexOf(i)===k);
 const heroSum=k=>activeHeroes().reduce((a,i)=>a+cmdBonus(i)[k],0);
-const hasTopItem=()=>activeHeroes().some(i=>Object.values(S.eq[i]||{}).some(v=>v>=4));
+const hasTopItem=()=>activeHeroes().some(i=>SLOTS.some(sl=>{const q=eqInfo(i,sl);return q&&q.t>=4;}));
 
 /* ============ КАНВАС ============ */
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -577,7 +585,7 @@ let B=null;
 const cell=(c,r)=>({x:GX+c*GAP+CS/2,y:GY+r*GAP+CS/2});
 function mkUnit(kind,col,row,ci,el){
  const kv=KUPG[el]&&kind==='knight'?KUPG[el]:null,mv=MUPG[el]&&kind==='mage'?MUPG[el]:null;if(!kv&&!mv&&!(EUPG[el]&&kind==='archer'))el=null;
- const b=UNITS[kind],m=upMult(kind);let hp=b.hp*m*(kv?kv.hp:1),dmg=b.dmg*m*((el&&EUPG[el]&&!kv&&!mv)?EUPG[el].mul:1)*(kv?kv.dmg:1)*(mv?mv.mul:1),rate=b.rate*(1+.06*upN(kind)),dodge=0;
+ const b=UNITS[kind],m=upMult(kind);let hp=b.hp*m*(kv?kv.hp:1),dmg=b.dmg*upDmg(kind)*((el&&EUPG[el]&&!kv&&!mv)?EUPG[el].mul:1)*(kv?kv.dmg:1)*(mv?mv.mul:1),rate=b.rate*(1+.06*upN(kind)),dodge=0;
  if(ci>=0){const k=cmdBonus(ci),cm=cmdMult(ci);hp*=cm*k.hp;dmg*=cm*k.dmg;rate*=k.rate;dodge=k.dodge;}
  const c=cell(col,row);
  return {kind,ci,col,row,hx:c.x,hy:c.y,x:c.x,y:c.y,hp,maxhp:hp,dmg,range:(kv&&kv.range)||b.range,def:(kv&&kv.def)||0,guard:(kv&&kv.guard)||0,kv:kv?el:null,mv:mv?el:null,rate,cd:.3,splash:b.splash||0,dodge,flash:0,atk:0,born:0,aim:0,up:upN(kind),el:(kv||mv)?null:(el||null),gl:0};
@@ -679,6 +687,16 @@ function update(dt){
   if(u.kv==='white'){u.ht=(u.ht||0)+dt;const tick=u.ht>=1;if(tick)u.ht-=1;for(const o of B.units)if(!o.hero&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+dt);if(tick)floatText(o.x+10,o.y-30,'+1','#7dff9a',11);}
    if(B.wall<B.wallMax){B.wall=Math.min(B.wallMax,B.wall+dt);if(tick)floatText(W/2,WALL_Y-24,'+1','#7dff9a',11);}}
   if(u.kind==='knight'&&!u.hero){ // рицарите излизат сами срещу наближаващ враг и се връщат на мястото си
+   /* Рицарят сам отива на свободно поле, ако враг наближава пътека без защитник (дори към задната линия); после се връща */
+   u.rt=(u.rt||0)-dt;
+   if(u.rt<=0){u.rt=.35;if(!u.base)u.base={col:u.col,row:u.row};
+    const taken=(c,r)=>B.units.some(o=>o!==u&&!o.hero&&o.col===c&&o.row===r);
+    const covered=c=>B.units.some(o=>o!==u&&!o.hero&&(o.lane!==undefined?o.lane:o.col)===c);
+    const appr=c=>B.enemies.some(e=>!e.dead&&e.col===c&&e.y>=150);
+    let goal=null,gd=1e9;
+    if(!appr(u.col)||covered(u.col)){for(let c=0;c<COLS;c++){if(c===u.col||covered(c)||!appr(c))continue;const r=!taken(c,0)?0:!taken(c,1)?1:-1;if(r<0)continue;const d=Math.abs(c-u.col);if(d<gd){gd=d;goal=[c,r];}}}
+    if(!goal&&u.base&&(u.base.col!==u.col||u.base.row!==u.row)&&!appr(u.col)&&!taken(u.base.col,u.base.row))goal=[u.base.col,u.base.row];
+    if(goal){u.col=goal[0];u.row=goal[1];const cc=cell(u.col,u.row);u.hx=cc.x;u.hy=cc.y;u.lane=u.col;}}
    let tg=null,bd=1e9;
    for(const e of B.enemies){if(e.dead||e.y<300||Math.abs(e.col-u.col)>1)continue;const d0=-e.y+(e.col===u.col?1000:0)*-1;if(d0<bd){bd=d0;tg=e;}}
    const gx=tg?Math.max(u.hx-24,Math.min(u.hx+24,tg.x)):u.hx,gy=u.hy; // само в рамките на своето квадратче
@@ -910,8 +928,8 @@ function endBattle(win){
  const gb=heroSum('gold');
  const base=Math.round((B.wave*25+B.kills*3)*(win?1.6:1)*(1+.08*S.lvl)*(1+gb)),gold=Math.round(100*(1+gb)),dia=Math.round(base*.2);
  const xp=B.xpGain||0,msgs=B.msgs||[];if(win){msgs.push('Ниво '+B.L+' преминато! Следва ниво '+(B.L+1)+'.');S.level=B.L+1;}
- if(hasTopItem()&&Math.random()<.1){const pool=[];for(const i of activeHeroes())for(const sl of SLOTS){const e=S.eq[i]||{},nt=(e[sl]===undefined?-1:e[sl])+1;if(nt<=4&&S.lvl>=ITEM_UNLOCK[nt])pool.push([i,sl,nt]);}
-  if(pool.length){const [i,sl,nt]=pool[Math.floor(Math.random()*pool.length)];(S.eq[i]=S.eq[i]||{})[sl]=nt;msgs.push('🎁 Трофей! '+CMDS[i].n.split(' ')[0]+' получава: '+itemName(sl,CMDS[i].c,nt));}
+ if(hasTopItem()&&Math.random()<.1){const pool=IVARS.filter(k=>{const nt=ivNext(k);return nt<=4&&S.lvl>=ITEM_UNLOCK[nt];});
+  if(pool.length){const k=pool[Math.floor(Math.random()*pool.length)],nt=ivNext(k);S.it[k]=nt;msgs.push('🎁 Трофей! Нов предмет: '+ivName(k,nt));}
   else{S.cr+=200;msgs.push('🎁 Трофей: +200 кристала');}}
  S.cr+=gold;S.dia+=dia;S.battles++;S.best=Math.max(S.best,B.wave);
  save();
@@ -942,7 +960,9 @@ function showHome(){
  <div class="small">Кампания: ниво ${S.level||1} (${4+(((S.level||1)-1)%7)} вълни)</div>${c?`<div class="small">Герои на кулите: <b>${[S.sel,S.sel2].filter(i=>i>=0&&S.owned.includes(i)).map(i=>CMDS[i].n.split(' ')[0]).join(', ')}</b></div>`:`<div class="small">Героите се отключват на ниво 10.</div>`}</div>
  <button class="btn" onclick="startBattle()">В БИТКА</button>
  <button class="btn alt" onclick="showArmy()">Армия</button>
- <button class="btn alt" onclick="showCmd()">Командири и предмети</button>
+ <button class="btn alt" onclick="showCmd()">Герои</button>
+ <button class="btn alt" onclick="showItems()">Предмети</button>
+ <button class="btn alt" onclick="showEnemies()">Врагове</button>
  <div style="text-align:center;margin-top:1em"><button class="btn sm dim" onclick="resetAll()">Нулирай прогреса</button></div>`;
 }
 const purse=()=>`<span class="cr">${S.cr} кристала</span> · <span class="dm">${S.dia} диаманта</span>`;
@@ -963,17 +983,40 @@ function upgHtml(k){
  if(n>=5)act='<span class="tag">МАКС</span>';
  else if(S.lvl<UPG_LVL[n])act=`<span class="tag">следващо: ниво ${UPG_LVL[n]}</span>`;
  else act=`<button class="btn sm ${S.cr>=UPG_COST[n]?'':'dim'}" onclick="buyUp('${k}')">Подобри ${UPG_COST[n]} кристала</button>`;
- return `<div class="row" style="margin-top:.4em"><div><span class="gold">${stars}</span><div class="small">Всяка звезда: +20% кръв и щета${k==='archer'?', +6% скорост':''}</div></div>${act}</div>`;
+ return `<div class="row" style="margin-top:.4em"><div><span class="gold">${stars}</span><div class="small">Всяка звезда: ${k==='archer'?'+30% щета, +20% кръв, +6% скорост':'+20% кръв и щета'}</div></div>${act}</div>`;
 }
 function buyUp(k){const n=upN(k);if(n>=5||S.lvl<UPG_LVL[n])return;if(S.cr<UPG_COST[n])return alert('Нямаш достатъчно кристали.');
  S.cr-=UPG_COST[n];S.up[k]=n+1;save();showArmy();}
+const ENINFO={
+ grunt:{s:'Слаб срещу: всичко, най-вече мълния и огън (групи).',g:'Силен срещу: нищо — просто много.'},
+ scout:{s:'Слаб срещу: лед (забавя го), рицари (блок), малко кръв.',g:'Силен срещу: бавни защити — стига бързо до стрелците.'},
+ shield:{s:'Слаб срещу: магьосници, рицари, огън и отрова (щетата във времето не се намалява).',g:'Силен срещу: стрелци — стрелите правят само ½ щета.'},
+ brute:{s:'Слаб срещу: отрова и огън (много кръв), бял рицар (−60% щета).',g:'Силен срещу: рицари и стрелци — удря с 24 щета.'},
+ boss:{s:'Слаб срещу: отрова, огън, магьосници и героите; ледът го забавя.',g:'Силен срещу: всичко пред него — огромна кръв и щета.'},
+ berserk:{s:'Слаб срещу: лед, рицари, шипове на стената (малко кръв).',g:'Силен срещу: стрелци — бърз и удря силно.'},
+ tank:{s:'Слаб срещу: магьосници, рицари, отрова и огън.',g:'Силен срещу: стрелци (½ щета) — много кръв, но е бавен.'},
+ rider:{s:'Слаб срещу: лед, червен рицар с копие, шипове на стената.',g:'Силен срещу: стрелци и магьосници — най-бърз и удря силно.'},
+ shaman:{s:'Слаб срещу: всичко, което го улучи — малко кръв. Убий го първи.',g:'Силен срещу: бавни щети — лекува враговете около себе си.'},
+ ram:{s:'Слаб срещу: отрова, огън, магьосници; рицарите го задържат.',g:'Силен срещу: стената — удря я двойно.'}};
+const ENTH={};
+function enThumb(t){if(ENTH[t])return ENTH[t];const d=EN[t],tmp=document.createElement('canvas');tmp.width=Math.round(90*sc);tmp.height=Math.round(110*sc);
+ ctx.setTransform(sc,0,0,sc,0,0);ctx.clearRect(0,0,W,H);drawEnemy({type:t,x:45,y:90,r:d.r,hp:1,maxhp:1,flash:0,ph:1,atk:0});
+ tmp.getContext('2d').drawImage(cv,0,0,tmp.width,tmp.height,0,0,tmp.width,tmp.height);ctx.clearRect(0,0,W,H);return ENTH[t]=tmp;}
+function showEnemies(){scr.className='';
+ scr.innerHTML=`<h2>Врагове</h2><div class="sub">Статистики при 1-ва вълна · кръвта расте с вълните и битките</div>`+
+ Object.entries(EN).map(([k,d])=>{const inf=ENINFO[k]||{s:'',g:''},seen=!d.L||(S.level||1)>=d.L,spd=d.sp>=70?'много бърз':d.sp>=50?'бърз':d.sp>=30?'нормален':'бавен';
+  return `<div class="card ${seen?'':'lock'}"><div style="display:flex;gap:.7em"><span class="enth" data-k="${k}" style="width:5em;height:6em;flex:none"></span><div style="flex:1"><div class="row"><b>${d.w}</b><span class="tag">${d.L?'от битка '+d.L:'от битка 1'}</span></div>
+  <div class="small">Кръв ${d.hp} · Щета ${d.dmg} · ${spd} (${d.sp}) · злато ${GOLD[k]}</div>
+  <div class="small" style="color:#9fe6a0">${inf.s}</div><div class="small" style="color:#ff9a8a">${inf.g}</div></div></div></div>`;}).join('')+
+`<button class="btn alt" onclick="showHome()">Назад</button>`;
+ scr.querySelectorAll('.enth').forEach(el=>{const c=enThumb(el.dataset.k).cloneNode?document.createElement('canvas'):null;const src=enThumb(el.dataset.k);c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);c.style.cssText='width:100%;height:100%;object-fit:contain';el.appendChild(c);});}
 function showArmy(){scr.className='';
  const m=1;
  scr.innerHTML=`<h2>Армия</h2><div class="sub">Ниво ${S.lvl} · ранг ${tierName(S.lvl)} · силата расте само с подобрения и предмети · <span>${purse()}</span></div>`+
  Object.entries(UNITS).map(([k,u])=>{const ok=S.lvl>=u.unlock,um=upMult(k);
   return `<div class="card ${ok?'':'lock'}"><div style="display:flex;gap:.7em">${k==='archer'?portrait('base'):''}<div style="flex:1"><div class="row"><b>${ok?tierName(S.lvl)+' ':''}${u.name}</b>${ok?`<span class="tag">${u.cost} злато</span>`:`<span class="tag">ниво ${u.unlock}</span>`}</div>
   <div class="small">${u.desc}</div>
-  <div class="small">Кръв ${Math.round(u.hp*m*um)} · Щета ${Math.round(u.dmg*m*um)} · Скорост ${(u.rate*(1+.06*upN(k))).toFixed(2)}/с${u.splash?' · Площ':''}</div>${ok?upgHtml(k):''}${k==='archer'||k==='knight'||k==='mage'?elHtml(k):''}</div></div></div>`;}).join('')+
+  <div class="small">Кръв ${Math.round(u.hp*m*um)} · Щета ${Math.round(u.dmg*m*upDmg(k))} · Скорост ${(u.rate*(1+.06*upN(k))).toFixed(2)}/с${u.splash?' · Площ':''}</div>${ok?upgHtml(k):''}${k==='archer'||k==='knight'||k==='mage'?elHtml(k):''}</div></div></div>`;}).join('')+
  wallCard()+`<button class="btn alt" onclick="showHome()">Назад</button>`;
 }
 function wallCard(){
@@ -987,8 +1030,8 @@ function wallCard(){
 function buyWall(){const n=upN('wall');if(n>=5||S.lvl<WALL_LVL)return;if(S.cr<WALL_COST[n])return alert('Нямаш достатъчно кристали.');S.cr-=WALL_COST[n];S.up.wall=n+1;save();showArmy();}
 let viewCmd=0;
 function showCmd(){scr.className='';
- const items=S.owned.includes(viewCmd)?cmdItems(viewCmd):'';
- scr.innerHTML=`<h2>Командири</h2><div class="sub">${purse()} · Ниво ${S.lvl}</div>`+
+ const items=S.owned.includes(viewCmd)?equipHtml(viewCmd):'';
+ scr.innerHTML=`<h2>Герои</h2><div class="sub">${purse()} · Ниво ${S.lvl}</div>`+
  CMDS.map((c,i)=>{const own=S.owned.includes(i),un=S.lvl>=cmdUnlock(i);
   let act='';
   if(own)act=`<div style="text-align:right"><button class="btn sm ${S.sel===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},0)">${S.sel===i?'✓ ':''}Лява кула</button><br><button class="btn sm ${S.sel2===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},1)">${S.sel2===i?'✓ ':''}Дясна кула</button></div>`;
@@ -998,23 +1041,29 @@ function showCmd(){scr.className='';
    <div class="row"><div style="display:flex;gap:.7em;align-items:center">${portrait(c.el)}<div><b>${c.n}</b><span class="tag">${c.el?ELEM[c.el].name+' · ':''}${CLS_NAME[c.c]}</span><div class="small">Сила ×${cmdMult(i).toFixed(1)} кръв и щета${c.el?' · '+ELEM[c.el].desc:''}</div>${own?heroInfo(i):''}</div></div>${act}</div></div>`;}).join('')+
  items+`<button class="btn alt" onclick="showHome()">Назад</button>`;
 }
-function cmdItems(i){
- const c=CMDS[i],e=S.eq[i]||{};
- return `<h2>Предмети — ${c.n}</h2>`+SLOTS.map(s=>{
-  const cur=e[s]===undefined?-1:e[s],nt=cur+1,has=cur>=0;
+function equipHtml(i){
+ const c=CMDS[i];
+ return `<h2>Екипировка — ${c.n.split(' ')[0]}</h2><div class="small" style="text-align:center">Предметите са общи за всички герои. Оръжие и броня за друг клас дават ½ ефект.</div>`+SLOTS.map(sl=>{
+  const cur=eqInfo(i,sl),own=IVARS.filter(k=>ivSlot(k)===sl&&S.it[k]!==undefined);
+  const btns=own.map(k=>{const t=S.it[k],f=(!ivCls(k)||ivCls(k)===c.c)?1:.5,on=cur&&cur.key===k;return `<button class="btn sm ${on?'':'alt'}" onclick="equipItem(${i},'${sl}','${k}')">${on?'✓ ':''}${ivName(k,t)}<br><span class="small">${effText(sl,t,f)}${f<1?' (½)':''}</span></button>`;}).join(' ');
+  return `<div class="card"><div class="small">${SLOT_BG[sl]}</div><div class="row" style="flex-wrap:wrap;gap:.4em">${btns||'<span class="small">Нямаш такъв предмет — купи от „Предмети“.</span>'}${cur?`<button class="btn sm dim" onclick="equipItem(${i},'${sl}','')">Свали</button>`:''}</div></div>`;}).join('');
+}
+function equipItem(i,sl,k){S.eq[i]=S.eq[i]||{};if(k)S.eq[i][sl]=k;else delete S.eq[i][sl];save();showCmd();}
+function showItems(){scr.className='';
+ scr.innerHTML=`<h2>Предмети</h2><div class="sub">${purse()} · Ниво ${S.lvl} · купуват се с кристали и се слагат на всеки герой от „Герои“. Оръжие и броня за друг клас дават ½ ефект.</div>`+
+ IVARS.map(k=>{const sl=ivSlot(k),cl=ivCls(k),cur=S.it[k],nt=ivNext(k),has=cur!==undefined;
   let btn='';
   if(nt>4)btn='<span class="tag">МАКС</span>';
   else if(S.lvl<ITEM_UNLOCK[nt])btn=`<span class="tag">${ADJ[nt][0]}… ниво ${ITEM_UNLOCK[nt]}</span>`;
-  else btn=`<button class="btn sm ${S.cr>=ITEM_PRICE[nt]?'':'dim'}" onclick="buyItem(${i},'${s}')">${itemName(s,c.c,nt)}<br>${ITEM_PRICE[nt]} кристала</button>`;
-  return `<div class="card"><div class="small">${SLOT_BG[s]}</div><div class="row"><div><b>${has?itemName(s,c.c,cur):'—'}</b><div class="small">${has?ITEM_EFFECT[s](cur):'Празно'}</div></div>${btn}</div></div>`;}).join('');
-}
+  else btn=`<button class="btn sm ${S.cr>=ITEM_PRICE[nt]?'':'dim'}" onclick="buyItem('${k}')">${ivName(k,nt)}<br>${ITEM_PRICE[nt]} кристала</button>`;
+  return `<div class="card"><div class="small">${SLOT_BG[sl]}${cl?' · '+CLS_NAME[cl]:''}</div><div class="row"><div><b>${has?ivName(k,cur):'—'}</b><div class="small">${has?effText(sl,cur,1):'Нямаш'}</div></div>${btn}</div></div>`;}).join('')+
+ `<button class="btn alt" onclick="showHome()">Назад</button>`;}
 function heroInfo(i){const lv=hLv(i),h=(S.hl&&S.hl[i])||{lv:1,xp:0};
  const bar=lv>=HMAX?'<div class="small gold">Максимално ниво</div>':`<div class="small">Ниво ${lv} · ${h.xp} / ${hNeed(lv)} XP</div><div class="bar"><i style="width:${100*h.xp/hNeed(lv)}%"></i></div>`;
  return bar+(CMDS[i].c!=='mage'?`<div class="small">★ ниво 1 на героя: <b>Отстъпка</b> — ${CMDS[i].c==='knight'?'рицарите':'стрелците'} и ъпгрейдите им са с 10% по-евтини в битка</div>`:'')+(CMDS[i].c==='archer'?`<div class="small" style="opacity:${lv>=1?1:.45}">★ ниво 1 на героя: <b>${SPELLS.fire.n}</b> · ниво ${SPELLS.frost.l} на героя: <b>${SPELLS.frost.n}</b> — магия на вълна (клик върху героя)</div>`:'')+HSK[CMDS[i].c].map(k=>`<div class="small" style="opacity:${lv>=k.l?1:.45}">${lv>=k.l?'★ ниво '+k.l+' на героя:':'🔒 ниво '+k.l+' на героя:'} <b>${k.n}</b> — ${k.d}</div>`).join('');}
 function pickCmd(i,slot){if(slot===0){if(S.sel===i)S.sel=-1;else{if(S.sel2===i)S.sel2=-1;S.sel=i;}}else{if(S.sel2===i)S.sel2=-1;else{if(S.sel===i)S.sel=-1;S.sel2=i;}}viewCmd=i;save();showCmd();}
 function buyCmd(i){if(S.dia<CMD_PRICE[i]/10)return alert('Нямаш достатъчно диаманти.');S.dia-=CMD_PRICE[i]/10;S.owned.push(i);S.sel=i;viewCmd=i;save();showCmd();}
-function buyItem(i,s){const e=S.eq[i]=S.eq[i]||{};const nt=(e[s]===undefined?-1:e[s])+1;
- if(S.cr<ITEM_PRICE[nt])return alert('Нямаш достатъчно кристали.');S.cr-=ITEM_PRICE[nt];e[s]=nt;save();showCmd();}
+function buyItem(k){const nt=ivNext(k);if(nt>4||S.lvl<ITEM_UNLOCK[nt])return;if(S.cr<ITEM_PRICE[nt])return alert('Нямаш достатъчно кристали.');S.cr-=ITEM_PRICE[nt];S.it[k]=nt;save();showItems();}
 
 /* ============ ЦИКЪЛ ============ */
 let last=performance.now();
