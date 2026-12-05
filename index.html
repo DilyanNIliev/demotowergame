@@ -72,7 +72,7 @@ const CLS_NAME={archer:'Стрелец',knight:'Рицар',mage:'Магьосн
 const CMD_COST=120;
 /* Герои на кулите: до двама, по един на всяка кула. Печелят опит след всяка вълна (ниво 1–10) и откриват умения. */
 const HSK={archer:[{l:3,n:'Аура на стрелците',d:'+10% щета на всички стрелци и двоен изстрел на героя.'},{l:7,n:'Подкрепление',d:'Щом героят стане ниво 7, призовава един обикновен стрелец на свободно поле. Героят стреля по-бързо (+35%).'},{l:10,n:'Мощна аура',d:'+20% щета на стрелците, стрелците и ъпгрейдите им са с 20% по-евтини. Градушка на всеки 10 сек.'}],
- knight:[{l:3,n:'Аура на защитата',d:'Всички войници получават 10% по-малко щета. Лекува всички рицари с по 1 кръв на 2 сек.'},{l:7,n:'Подкрепление',d:'Щом героят стане ниво 7, призовава един обикновен рицар на свободно поле.'},{l:10,n:'Железен строй',d:'Защита 20%, лекува рицарите с по 2 кръв/сек, рицарите и ъпгрейдите им са с 20% по-евтини. '}],
+ knight:[{l:3,n:'Аура на защитата',d:'Всички войници получават 10% по-малко щета. Лекува всички рицари с по 1 кръв на 2 сек.'},{l:7,n:'Подкрепление',d:'Щом героят стане ниво 7, призовава един обикновен рицар на свободно поле.'},{l:10,n:'Железен строй',d:'Защита 20%, лекува рицарите с по 2 кръв/сек, рицарите и ъпгрейдите им са с 20% по-евтини. Земетръс на всеки 10 сек.: разтърсва земята и нанася 50 щета на всички врагове.'}],
  mage:[{l:3,n:'Голяма площ',d:'+60% площ на магията.'},{l:6,n:'Вледеняване',d:'На всеки 8 сек. забавя враговете около кулата.'},{l:10,n:'Метеор',d:'На всеки 10 сек. метеор удря голяма площ.'}]};
 const SPELLS={fire:{n:'Огнена топка',d:'Удря най-гъстата група: 100 щета на 5-те най-близки до удара врага.',l:1},frost:{n:'Ледена буря',d:'Забавя всички врагове за 4 сек. и ги наранява.',l:5}};
 const HMAX=10,hNeed=l=>120+60*(l-1);
@@ -103,6 +103,7 @@ B.sm=B.sm||{};
  if(!B.sm[u.kind]&&(u.kind==='knight'||u.kind==='archer')&&u.hlv>=7){const f=freeCell();if(f){B.sm[u.kind]=1;const nu=mkUnit(u.kind,f[0],f[1],-1);nu.born=.25;B.units.push(nu);burst(nu.x,nu.y,'#ffe08a',16);ring(nu.x,nu.y,40,'255,230,140');toast('Подкрепление!');}}
  if(u.kind==='knight'&&u.hlv>=3){u.ht=(u.ht||0)+dt;const hr=u.hlv>=10?2:.5;for(const o of B.units)if(o.kind==='knight'&&!o.hero&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+hr*dt);}if(u.ht>=(u.hlv>=10?1:2)){u.ht=0;for(const o of B.units)if(o.kind==='knight'&&!o.hero&&o.hp<o.maxhp)floatText(o.x+10,o.y-30,'+'+(u.hlv>=10?2:1),'#7dff9a',11);}}
  if(u.kind==='archer'&&u.hlv>=10){u.t1+=dt;if(u.t1>=10&&live.length){u.t1=0;for(let i=0;i<6;i++){const t=live[Math.floor(Math.random()*live.length)];B.proj.push({x:u.x,y:u.y-12,tgt:t,lx:t.x,ly:t.y,dmg:u.dmg*.6,sp:700,kind:'archer',splash:0,src:u,trail:[],elem:(CMDS[u.ci].el)||null});}sfx(300,.2,'sawtooth',.03);toast('Градушка!');}}
+ if(u.kind==='knight'&&u.hlv>=10){u.t1+=dt;if(u.t1>=10&&live.length){u.t1=0;B.shake=.7;ring(u.x,u.y,480,'200,160,90');ring(W/2,500,300,'200,160,90');for(const e of live){dmgEnemy(e,50,u,DCOL.boom);burst(e.x,e.y+10,'#c9a066',5);}sfx(60,.5,'sawtooth',.06);toast('Земетръс!');}}
  if(u.kind==='mage'&&u.hlv>=6){u.t1+=dt;if(u.t1>=8){u.t1=0;ring(u.x,u.y,260,'140,220,255');for(const e of live)if(Math.hypot(e.x-u.x,e.y-u.y)<=260+e.r)e.slow=3;}}
  if(u.kind==='mage'&&u.hlv>=10){u.t2+=dt;if(u.t2>=10&&live.length){u.t2=0;let bt=live[0],bn=-1;for(const e of live){const n=live.filter(o=>Math.hypot(o.x-e.x,o.y-e.y)<90).length;if(n>bn){bn=n;bt=e;}}
   ring(bt.x,bt.y,90,'255,140,60');burst(bt.x,bt.y,'#ff8a3a',20);B.shake=.3;for(const e of live)if(Math.hypot(e.x-bt.x,e.y-bt.y)<=90+e.r)dmgEnemy(e,u.dmg*6,u,DCOL.boom);sfx(100,.3,'sawtooth',.05);toast('Метеор!');}}
@@ -121,7 +122,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=51; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=52; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
