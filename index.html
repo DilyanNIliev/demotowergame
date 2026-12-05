@@ -121,7 +121,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=48; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=49; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -151,8 +151,8 @@ function drawArcherSprite(k,x,y,s,flash,t,u,aim,atk,c){
  ctx.restore();return true;}
 const artKey=(kind,ci,el)=>ci>=0?(CMDS[ci].el||null):(kind==='archer'?(el||'base'):null);
 const portrait=k=>k?`<img src="assets/archer_${k}.jpg?v=${ASSET_V}" style="width:3.4em;height:4.6em;object-fit:cover;object-position:50% 14%;border-radius:.6em;border:.1em solid rgba(255,255,255,.3);flex:none">`:'';
-const CMD_PRICE=[150,150,250,400,600,900,1300,1800,2500,3500]; // в диаманти
-const cmdUnlock=i=>i<=1?10:10+2*(i-1);
+const CMD_PRICE=[150,150,250,400,600,900,150,1800,2500,3500]; // в диаманти
+const cmdUnlock=i=>i<=1||i===6?10:10+2*(i-1);
 const cmdMult=i=>2+0.6*i;
 const SLOTS=['weapon','armor','ring','boots','amulet'];
 const SLOT_BG={weapon:'Оръжие',armor:'Броня',ring:'Пръстен',boots:'Ботуши',amulet:'Амулет'};
@@ -195,6 +195,7 @@ function defSave(){return {level:1,sel2:-1,hl:{},elu:{},cr:0,dia:0,xp:0,lvl:1,ow
 let S=defSave();
 try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){S=Object.assign(defSave(),r);if(r.gold){S.cr+=r.gold;delete S.gold;}if(r.ruby){S.cr+=r.ruby;delete S.ruby;}if(!r.level)S.level=Math.max(1,Math.min(7,(r.battles||0)+1));}}catch(e){}
 if(!S.fix150){S.fix150=1;S.dia=150;}
+if(!S.fixIce){S.fixIce=1;const k=S.owned.indexOf(6);if(k>=0){S.owned.splice(k,1);if(S.sel===6)S.sel=-1;if(S.sel2===6)S.sel2=-1;if(S.hl)delete S.hl[6];S.dia+=150;}}
 S.it=S.it||{};S.eq=S.eq||{};for(const i of Object.keys(S.eq))for(const sl of Object.keys(S.eq[i])){const v=S.eq[i][sl];if(typeof v==='number'){const k=(sl==='weapon'||sl==='armor')?sl+'_'+(CMDS[i]?CMDS[i].c:'archer'):sl;S.it[k]=Math.max(S.it[k]===undefined?-1:S.it[k],v);S.eq[i][sl]=k;}}
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}};
 /* Общи предмети: купуват се веднъж (S.it[вариант]=ниво) и се слагат на всеки герой (S.eq[герой][слот]=вариант).
