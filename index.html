@@ -48,7 +48,7 @@ const SAVE='towerclash_v1';
 const UNITS={
  archer:{name:'Стрелец',unlock:1,cost:30,hp:11,dmg:12,range:520,rate:1.1,desc:'Стреля отдалеч. Крехък.'},
  knight:{name:'Рицар',unlock:1,cost:40,hp:66,dmg:14,range:85,rate:1.4,desc:'Пази линията. 6× повече кръв от стрелец и магьосник — издържа 6 удара на най-слабия враг.'},
- mage:{name:'Магьосник',unlock:3,cost:55,hp:10,dmg:20,range:400,rate:.6,splash:60,desc:'Магия по площ. Крехък.'}
+ mage:{name:'Магьосник',unlock:3,cost:55,hp:10,dmg:20,range:400,rate:.6,splash:0,desc:'Магия по една цел. Крехък.'}
 };
 /* Елементни стрелци: отключват се с кристали в меню Армия, купуват се в битка със злато.
    Умение (крачка = 1 секунда): огън запалва целта и до 2 близки по 3/крачка · отрова само целта по 5/крачка ·
@@ -60,7 +60,13 @@ const EUPG={fire:{n:'Огнен стрелец',cost:300,mul:1.35,gold:45,d:'З�
 /* Рицарски разновидности (отключват се с кристали): черен — много щета; червен — копие, по-далеч, повече щета и кръв; бял — огромна защита, пази 3 пътеки. */
 const KUPG={black:{n:'Черен рицар',cost:400,gold:60,hp:1.15,dmg:1.8,d:'Много щета, малко повече кръв.'},
  red:{n:'Червен рицар',cost:350,gold:55,hp:1.3,dmg:1.3,range:150,d:'Копие: удря по-надалеч. Повече щета и кръв.'},
- white:{n:'Бял рицар',cost:800,gold:60,hp:1.8,dmg:.8,def:.6,guard:1,heal:1,d:'Огромна защита (−60% щета) и много кръв. Пази 3 пътеки — враговете атакуват него. Лекува всички войници с по 1 кръв в секунда.'}};
+ white:{n:'Бял рицар',cost:800,gold:60,hp:1.8,dmg:.8,def:.6,guard:1,heal:1,d:'Огромна защита (−60% щета) и много кръв. Пази 3 пътеки — враговете атакуват него. Лекува всички войници и стената с по 1 кръв в секунда.'}};
+/* Магьосници (отключват се на ниво 8 за кристали): син — забавя 3 врага, удря само най-предния (+20% щета) ·
+   червен — огнена топка, удря 3 врага · жълт — светкавично кълбо, което удря всеки минаващ през него; ново кълбо заменя старото. */
+const MUPG={blue:{n:'Син магьосник',cost:350,gold:70,mul:1.2,d:'Забавя 3 врага, но удря само най-предния.'},
+ red:{n:'Червен магьосник',cost:400,gold:70,mul:1,d:'Огнена топка: удря 3 врага наведнъж.'},
+ yellow:{n:'Жълт магьосник',cost:450,gold:70,mul:1,d:'Оставя светкавично кълбо на мястото на удара. Всеки, който мине през него, получава ½ щета. Ново кълбо заменя старото.'}};
+const MUPG_LVL=8,MCOL={blue:['#9fd0ff','#3a78d0','#1a3a80'],red:['#ff9a7a','#d03a2a','#701410'],yellow:['#fff0a0','#e0b020','#8a6008']},MRGB={blue:'110,200,255',red:'255,120,50',yellow:'255,225,80'};
 const EUPG_LVL=5,GUP_COST=15,GUP_MAX=10;
 const CLS_NAME={archer:'Стрелец',knight:'Рицар',mage:'Магьосник'};
 const CMD_COST=120;
@@ -105,7 +111,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=30; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=32; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -159,13 +165,14 @@ const EN={
 const GOLD={grunt:2,scout:3,shield:3,brute:4,boss:5};
 const need=l=>60+45*l;
 /* подобрения на бойните единици: отключват се от ниво 5, засега за рицари и стрелци */
+const WALL_COST=[150,350,600,1000,1500],WALL_LVL=2,wallHpMul=()=>1+.2*upN('wall'),wallSpike=()=>6*upN('wall');
 const UPG_LVL=[5,8,11,14,17],UPG_COST=[200,400,700,1100,1600],UPGRADABLE={archer:1,knight:1};
 const upN=k=>(S.up&&S.up[k])||0;
 const upMult=k=>1+.2*upN(k);
 const tierName=l=>l>=20?'Майстор':l>=10?'Елитен':'Новобранец';
 
 /* ============ ЗАПИС ============ */
-function defSave(){return {level:1,sel2:-1,hl:{},elu:{},cr:0,dia:0,xp:0,lvl:1,owned:[],eq:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0}};}
+function defSave(){return {level:1,sel2:-1,hl:{},elu:{},cr:0,dia:0,xp:0,lvl:1,owned:[],eq:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0,wall:0}};}
 let S=defSave();
 try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){S=Object.assign(defSave(),r);if(r.gold){S.cr+=r.gold;delete S.gold;}if(r.ruby){S.cr+=r.ruby;delete S.ruby;}if(!r.level)S.level=Math.max(1,Math.min(7,(r.battles||0)+1));}}catch(e){}
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}};
@@ -437,7 +444,7 @@ function drawHero(x,y,kind,ci,s,flash,t,u){
    if(cm)crown(true);};
   person(o,capePre,post);
  }else{
-  Object.assign(o,{robe:true,skin:SK.fair,tunic:cm?[acc,acc,acc2].map((v,i)=>i?v:`hsl(${hue} 80% 62%)`):['#b684f0','#7a42c0','#43207a'],pants:'#3a2060',boot:'#2a1850',eye:'#4a7ad0',hairStyle:'none',beard:{len:22,col:'#f4f4fa',col2:'#c4c4d4'},mood:'calm'});
+  Object.assign(o,{robe:true,skin:SK.fair,tunic:cm?[acc,acc,acc2].map((v,i)=>i?v:`hsl(${hue} 80% 62%)`):(u.mv?MCOL[u.mv]:['#b684f0','#7a42c0','#43207a']),pants:'#3a2060',boot:'#2a1850',eye:'#4a7ad0',hairStyle:'none',beard:{len:22,col:'#f4f4fa',col2:'#c4c4d4'},mood:'calm'});
   if(cm)o.tunic=[`hsl(${hue} 80% 62%)`,acc,acc2];
   const post=()=>{
    ctx.fillStyle=lg(0,-5,0,0,'#e0b43a','#8a5a10');ctx.fillRect(-10.5,-6,21,4.5);ctx.fillStyle='#6fe3ff';ctx.beginPath();ctx.arc(0,-3.7,2.2,0,TAU);ctx.fill();
@@ -540,11 +547,11 @@ function hpbar(x,y,w,f,col){ctx.fillStyle='rgba(0,0,0,.65)';rr(x-w/2-1.5,y-1.5,w
 let B=null;
 const cell=(c,r)=>({x:GX+c*GAP+CS/2,y:GY+r*GAP+CS/2});
 function mkUnit(kind,col,row,ci,el){
- const kv=KUPG[el]&&kind==='knight'?KUPG[el]:null;if(kv)ci=ci;else if(!(EUPG[el]&&kind==='archer'))el=null;
- const b=UNITS[kind],m=upMult(kind);let hp=b.hp*m*(kv?kv.hp:1),dmg=b.dmg*m*((el&&EUPG[el]&&!kv)?EUPG[el].mul:1)*(kv?kv.dmg:1),rate=b.rate*(1+.06*upN(kind)),dodge=0;
+ const kv=KUPG[el]&&kind==='knight'?KUPG[el]:null,mv=MUPG[el]&&kind==='mage'?MUPG[el]:null;if(!kv&&!mv&&!(EUPG[el]&&kind==='archer'))el=null;
+ const b=UNITS[kind],m=upMult(kind);let hp=b.hp*m*(kv?kv.hp:1),dmg=b.dmg*m*((el&&EUPG[el]&&!kv&&!mv)?EUPG[el].mul:1)*(kv?kv.dmg:1)*(mv?mv.mul:1),rate=b.rate*(1+.06*upN(kind)),dodge=0;
  if(ci>=0){const k=cmdBonus(ci),cm=cmdMult(ci);hp*=cm*k.hp;dmg*=cm*k.dmg;rate*=k.rate;dodge=k.dodge;}
  const c=cell(col,row);
- return {kind,ci,col,row,hx:c.x,hy:c.y,x:c.x,y:c.y,hp,maxhp:hp,dmg,range:(kv&&kv.range)||b.range,def:(kv&&kv.def)||0,guard:(kv&&kv.guard)||0,kv:kv?el:null,rate,cd:.3,splash:b.splash||0,dodge,flash:0,atk:0,born:0,aim:0,up:upN(kind),el:kv?null:(el||null),gl:0};
+ return {kind,ci,col,row,hx:c.x,hy:c.y,x:c.x,y:c.y,hp,maxhp:hp,dmg,range:(kv&&kv.range)||b.range,def:(kv&&kv.def)||0,guard:(kv&&kv.guard)||0,kv:kv?el:null,mv:mv?el:null,rate,cd:.3,splash:b.splash||0,dodge,flash:0,atk:0,born:0,aim:0,up:upN(kind),el:(kv||mv)?null:(el||null),gl:0};
 }
 let wl=null;
 async function wake(on){try{if(on){if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;});}}else if(wl){await wl.release();wl=null;}}catch(e){wl=null;}}
@@ -552,8 +559,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function startBattle(){wake(true);
  scr.style.display='none';
  const L=S.level||1,lv=L-1;
- B={race:lv%RACES.length,L,lv,last:4+(lv%7),theme:lv%4,dif:L===1?.45:L===2?.5:L===3?.6:L===4?.75:L===5?.9:1,cm:1,hm:Math.pow(1.13,lv)*(1+.012*lv*lv),dm:1,units:[],enemies:[],proj:[],fx:[],txt:[],sup:Math.round(70*(1+heroSum('start'))),wave:1,phase:'banner',bt:2,queue:[],st:0,
-    wallMax:Math.round((250+15*(S.lvl-1))*(1+heroSum('wall'))),kills:0,t:0,sel:'archer',av:{archer:'base',knight:'base'},over:false,toast:null,toastT:0,shake:0,hurt:0,mx:-1,my:-1};
+ B={orbs:[],race:lv%RACES.length,L,lv,last:4+(lv%7),theme:lv%4,dif:L===1?.45:L===2?.5:L===3?.6:L===4?.75:L===5?.9:1,cm:1,hm:Math.pow(1.13,lv)*(1+.012*lv*lv),dm:1,units:[],enemies:[],proj:[],fx:[],txt:[],sup:Math.round(70*(1+heroSum('start'))),wave:1,phase:'banner',bt:2,queue:[],st:0,
+    wallMax:Math.round((250+15*(S.lvl-1))*(1+heroSum('wall'))*wallHpMul()),kills:0,t:0,sel:'archer',av:{archer:'base',knight:'base'},over:false,toast:null,toastT:0,shake:0,hurt:0,mx:-1,my:-1};
  B.wall=B.wallMax;toast('Ниво '+L+' · '+THEMES[lv%4].name+' · '+B.last+' вълни · '+RACES[B.race].n);
  [S.sel,S.sel2].forEach((i,slot)=>{if(i>=0&&S.owned.includes(i)&&(slot===0||i!==S.sel))B.units.push(mkHero(slot,i));});
 }
@@ -598,6 +605,16 @@ function elemHit(p){const E=ELEM[p.elem],t=p.tgt;burst(p.lx,p.ly,E.col,12);ring(
  else if(p.elem==='ice')t.slow=4;
  else{igniteDot(t,5,4,E.rgb);puff(p.lx,p.ly,3);}
 }
+function mageHit(p){const t=p.tgt,rgb=MRGB[p.mv];ring(p.lx,p.ly,p.mv==='red'?55:30,rgb);burst(p.lx,p.ly,p.mv==='red'?'#ff8a3a':p.mv==='blue'?'#8fe0ff':'#ffe860',12);
+ if(p.mv==='blue'){const front=B.enemies.filter(e=>!e.dead&&e.y>0).sort((a,b)=>b.y-a.y).slice(0,3);for(const e of front){e.slow=3;puff(e.x,e.y,2);}}
+ else if(p.mv==='red'){const near=B.enemies.filter(e=>!e.dead&&e!==t&&Math.hypot(e.x-t.x,e.y-t.y)-e.r<=100).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)).slice(0,2);for(const e of near){dmgEnemy(e,p.dmg,p.src);B.fx.push({k:'bolt',x:t.x,y:t.y,x2:e.x,y2:e.y,vx:0,vy:0,t:0,life:.2,col:'#ff9a3a'});}}
+ else{B.orbs=(B.orbs||[]).filter(o=>o.src!==p.src);B.orbs.push({x:p.lx,y:p.ly,r:26,src:p.src,dmg:p.dmg*.5,t:0,hit:new Map()});sfx(900,.08,'sawtooth',.02);}}
+function updateOrbs(dt){if(!B.orbs)return;
+ for(const o of B.orbs){o.t+=dt;for(const e of B.enemies){if(e.dead||Math.hypot(e.x-o.x,e.y-o.y)>o.r+e.r)continue;const last=o.hit.get(e)||-9;if(o.t-last>=.5){o.hit.set(e,o.t);dmgEnemy(e,o.dmg,o.src);B.fx.push({k:'bolt',x:o.x,y:o.y,x2:e.x,y2:e.y,vx:0,vy:0,t:0,life:.15,col:'#ffe860'});}}}
+ B.orbs=B.orbs.filter(o=>o.t<25&&B.units.includes(o.src));}
+function drawOrbs(){if(!B.orbs)return;for(const o of B.orbs){const pu=1+.12*Math.sin(T*9);glow(o.x,o.y,o.r*2.2*pu,'rgba(255,225,80,1)',.55);
+  ctx.save();ctx.translate(o.x,o.y);ctx.fillStyle='rgba(255,250,200,.95)';ctx.beginPath();ctx.arc(0,0,o.r*.42*pu,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,240,120,.9)';ctx.lineWidth=2;ctx.lineCap='round';
+  for(let i=0;i<5;i++){const a=T*3+i*1.26,r1=o.r*.4,r2=o.r*(.9+.2*Math.sin(T*11+i*2));ctx.beginPath();ctx.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.lineTo(Math.cos(a+.25)*(r1+r2)/2,Math.sin(a+.25)*(r1+r2)/2);ctx.lineTo(Math.cos(a)*r2,Math.sin(a)*r2);ctx.stroke();}ctx.restore();}}
 function update(dt){
  if(B.pop)return;
  B.t+=dt;B.shake=Math.max(0,B.shake-dt);B.hurt=Math.max(0,B.hurt-dt);
@@ -617,13 +634,14 @@ function update(dt){
    if(bl){ if(Math.random()<bl.dodge){floatText(bl.x,bl.y-30,'Пропуск','#8cf');}
      else{const dd=e.dmg*(1-(bl.def||0));bl.hp-=dd;bl.flash=.12;floatText(bl.x,bl.y-40,Math.round(dd),bl.def?'#9fd0ff':'#ff6b5a',16);burst(bl.x,bl.y,'#ff4a3a',5);sfx(90,.06,'square',.03);
       if(bl.hp<=0){B.units=B.units.filter(u=>u!==bl);burst(bl.x,bl.y,'#bbb',14);puff(bl.x,bl.y+10,6);} } }
-   else{B.wall-=e.dmg;B.shake=.25;B.hurt=.35;floatText(e.x,WALL_Y-14,Math.round(e.dmg),'#ff6b5a',18);sfx(70,.12,'sawtooth',.04);
+   else{B.wall-=e.dmg;if(wallSpike()>0){dmgEnemy(e,wallSpike(),null);burst(e.x,WALL_Y-6,'#cfd6e2',4);}B.shake=.25;B.hurt=.35;floatText(e.x,WALL_Y-14,Math.round(e.dmg),'#ff6b5a',18);sfx(70,.12,'sawtooth',.04);
     if(B.wall<=0){B.wall=0;endBattle();return;}}
   }}
  }
  for(const u of B.units){
   u.cd-=dt;u.flash=Math.max(0,u.flash-dt);u.atk=Math.max(0,u.atk-dt);u.born+=dt;
-  if(u.kv==='white'){u.ht=(u.ht||0)+dt;const tick=u.ht>=1;if(tick)u.ht-=1;for(const o of B.units)if(!o.hero&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+dt);if(tick)floatText(o.x+10,o.y-30,'+1','#7dff9a',11);}}
+  if(u.kv==='white'){u.ht=(u.ht||0)+dt;const tick=u.ht>=1;if(tick)u.ht-=1;for(const o of B.units)if(!o.hero&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+dt);if(tick)floatText(o.x+10,o.y-30,'+1','#7dff9a',11);}
+   if(B.wall<B.wallMax){B.wall=Math.min(B.wallMax,B.wall+dt);if(tick)floatText(W/2,WALL_Y-24,'+1','#7dff9a',11);}}
   if(u.kind==='knight'&&!u.hero){ // рицарите излизат сами срещу наближаващ враг и се връщат на мястото си
    let tg=null,bd=1e9;
    for(const e of B.enemies){if(e.dead||e.y<300||Math.abs(e.col-u.col)>1)continue;const d0=-e.y+(e.col===u.col?1000:0)*-1;if(d0<bd){bd=d0;tg=e;}}
@@ -635,13 +653,14 @@ function update(dt){
   const ice=((u.ci>=0&&CMDS[u.ci].el)||u.el)==='ice';let ft=null,fd=1e9;
   for(const e of B.enemies){if(e.dead||e.y<0)continue;const d=Math.hypot(e.x-u.x,e.y-u.y)-e.r;if(d<=u.range&&d<bd){bd=d;t=e;}if(ice&&d<=u.range&&!(e.slow>0)&&d<fd){fd=d;ft=e;}}
   if(ft)t=ft;
+  if(u.mv==='blue'){let fy=-1e9;for(const e of B.enemies){if(e.dead||e.y<0)continue;const d=Math.hypot(e.x-u.x,e.y-u.y)-e.r;if(d<=u.range&&e.y>fy){fy=e.y;t=e;}}}
   u.aim+=((t?1:0)-u.aim)*Math.min(1,dt*7);
   if(t){u.tx=t.x;u.ty=t.y-20;}
   else{const idle=(u.kind==='archer'?1:.35)/u.rate;if(u.cd<idle)u.cd=idle;continue;}
   if(u.cd>0)continue;
   u.cd=1/u.rate;u.atk=.25;const am=1+(B.aura||0);
   if(u.kind==='knight'&&!u.hero){dmgEnemy(t,u.dmg*am,u);B.fx.push({k:'slash',x:t.x,y:t.y,vx:0,vy:0,t:0,life:.2});sfx(220,.05,'square',.02);}
-  else{const pk=u.kind==='knight'?'archer':u.kind,el=(u.ci>=0&&CMDS[u.ci].el)||u.el||null;B.proj.push({x:u.x,y:u.y-12,tgt:t,lx:t.x,ly:t.y,dmg:u.dmg*am,sp:pk==='mage'?360:640,kind:pk,splash:u.splash,src:u,trail:[],elem:el});sfx(u.kind==='mage'?520:380,.05,'triangle',.02);
+  else{const pk=u.kind==='knight'?'archer':u.kind,el=(u.ci>=0&&CMDS[u.ci].el)||u.el||null;B.proj.push({x:u.x,y:u.y-12,tgt:t,lx:t.x,ly:t.y,dmg:u.dmg*am,sp:pk==='mage'?360:640,kind:pk,splash:u.splash,src:u,trail:[],elem:el,mv:u.mv||null});sfx(u.kind==='mage'?520:380,.05,'triangle',.02);
    if(hSk(u,0)){let t2=null,b2=1e9;for(const e of B.enemies)if(!e.dead&&e!==t&&e.y>0){const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<=u.range&&d<b2){b2=d;t2=e;}}if(t2)B.proj.push({x:u.x,y:u.y-12,tgt:t2,lx:t2.x,ly:t2.y,dmg:u.dmg*am,sp:640,kind:pk,splash:0,src:u,trail:[],elem:el});}}
  }
  let aura=0;for(const u of B.units)if(u.hero){if(u.kind==='knight'&&u.hlv>=3)aura=.12;heroSkills(u,dt);}B.aura=aura;
@@ -651,10 +670,11 @@ function update(dt){
   const dx=p.lx-p.x,dy=p.ly-p.y,d=Math.hypot(dx,dy),st=p.sp*dt;
   if(d<=st+4){p.done=true;
    if(p.splash){for(const e of B.enemies)if(!e.dead&&Math.hypot(e.x-p.lx,e.y-p.ly)<=p.splash+e.r)dmgEnemy(e,p.dmg,p.src);ring(p.lx,p.ly,p.splash,'140,230,255');burst(p.lx,p.ly,'#8fe8ff',10);B.shake=Math.max(B.shake,.08);}
-   else if(!p.tgt.dead){dmgEnemy(p.tgt,p.dmg,p.src);if(p.elem)elemHit(p);else burst(p.lx,p.ly,'#fff0b0',4);}
+   else if(!p.tgt.dead){dmgEnemy(p.tgt,p.dmg,p.src);if(p.mv)mageHit(p);else if(p.elem)elemHit(p);else burst(p.lx,p.ly,'#fff0b0',4);}
   }else{p.x+=dx/d*st;p.y+=dy/d*st;p.a=Math.atan2(dy,dx);}
  }
  B.proj=B.proj.filter(p=>!p.done);
+ updateOrbs(dt);
  B.enemies=B.enemies.filter(e=>!e.dead);
  for(const f of B.fx){f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.k==='spark')f.vy+=380*dt;}
  B.fx=B.fx.filter(f=>f.t<f.life);
@@ -673,14 +693,14 @@ function cardInfo(k){
  const u=UNITS[k];return {kind:k,ci:-1,el:null,cost:u.cost,name:u.name,unlocked:S.lvl>=u.unlock,need:u.unlock,many:false};
 }
 /* Меню на войник: вдигни ниво или смени с елементен/цветен вариант */
-function unitName(u){return u.hero?CMDS[u.ci].n:u.kv?KUPG[u.kv].n:u.el?EUPG[u.el].n:UNITS[u.kind].name;}
+function unitName(u){return u.hero?CMDS[u.ci].n:u.kv?KUPG[u.kv].n:u.mv?MUPG[u.mv].n:u.el?EUPG[u.el].n:UNITS[u.kind].name;}
 function openPop(u){
  const opts=[];
  if(u.hero){for(const k of HSK[u.kind])opts.push({t:(u.hlv>=k.l?'★ ':'🔒 ')+k.n,sub:u.hlv>=k.l?k.d:'отключва се на ниво '+k.l,cost:0,dis:true});B.pop={u,opts};return;}
  if(u.gl<GUP_MAX)opts.push({t:'▲ Вдигни ниво (+10% щета)',sub:'ниво '+u.gl+' → '+(u.gl+1),cost:GUP_COST,act:()=>{u.gl++;u.dmg*=1.1;floatText(u.x,u.y-46,'+10% щета','#ffd86b',14);burst(u.x,u.y,'#ffd86b',8);sfx(760,.08,'triangle',.04);}});
  else opts.push({t:'Максимално ниво',sub:'',cost:0,dis:true});
- if(u.ci<0&&!u.el&&!u.kv&&(u.kind==='archer'||u.kind==='knight')){
-  const tb=u.kind==='knight'?KUPG:EUPG;
+ if(u.ci<0&&!u.el&&!u.kv&&!u.mv&&(u.kind==='archer'||u.kind==='knight'||u.kind==='mage')){
+  const tb=u.kind==='knight'?KUPG:u.kind==='mage'?MUPG:EUPG;
   for(const [k,e] of Object.entries(tb))if(S.elu&&S.elu[k])opts.push({t:'⇄ Смени: '+e.n,sub:e.d,cost:e.gold,act:()=>{const nu=mkUnit(u.kind,u.col,u.row,-1,k);nu.gl=u.gl;nu.dmg*=Math.pow(1.1,u.gl);nu.born=.25;B.units[B.units.indexOf(u)]=nu;burst(u.x,u.y,'#9fd8ff',14);ring(u.x,u.y,40,'255,255,255');sfx(640,.1,'triangle',.04);}});
   if(!Object.keys(tb).some(k=>S.elu&&S.elu[k]))opts.push({t:'Цветни варианти',sub:'отключи ги в меню Армия',cost:0,dis:true});}
  B.pop={u,opts};
@@ -745,8 +765,8 @@ function drawFx(){
 }
 function drawProj(){
  for(const p of B.proj){
-  if(p.kind==='mage'){for(let i=0;i<p.trail.length;i++){const q=p.trail[i];glow(q[0],q[1],4+i*1.3,'rgba(110,230,255,1)',.12+i*.04);}
-   glow(p.x,p.y,18,'rgba(120,230,255,1)',.9);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,4.5,0,TAU);ctx.fill();}
+  if(p.kind==='mage'){const mr=p.mv?MRGB[p.mv]:'110,230,255';for(let i=0;i<p.trail.length;i++){const q=p.trail[i];glow(q[0],q[1],4+i*1.3,`rgba(${mr},1)`,.12+i*.04);}
+   glow(p.x,p.y,p.mv==='red'?26:18,`rgba(${mr},1)`,.9);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,4.5,0,TAU);ctx.fill();}
   else if(SPRI[(p.elem||'base')+'_arrow'].complete&&SPRI[(p.elem||'base')+'_arrow'].naturalWidth){const im=SPRI[(p.elem||'base')+'_arrow'],E=ELEM[p.elem]||{rgb:'255,230,170'};
    for(let i=0;i<p.trail.length;i++){const q=p.trail[i];glow(q[0],q[1],5+i*1.2,`rgba(${E.rgb},1)`,.1+i*.035);}
    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a===undefined?-Math.PI/2:p.a);const w=im.naturalWidth*.22,h=im.naturalHeight*.22;ctx.drawImage(im,-w*.65,-h/2,w,h);ctx.restore();}
@@ -772,7 +792,9 @@ function drawCells(){
 function drawBattle(){
  ctx.setTransform(sc,0,0,sc,0,0);ctx.clearRect(0,0,W,H);
  ctx.save();if(B.shake>0)ctx.translate((Math.random()-.5)*7,(Math.random()-.5)*7);
- scene();drawCells();
+ scene();
+ if(upN('wall')>0){ctx.save();ctx.fillStyle=lg(0,WALL_Y-30,0,WALL_Y-12,'#e8edf4','#7a8494');ctx.strokeStyle=OUT;ctx.lineWidth=1;for(let x=38;x<W-30;x+=30){ctx.beginPath();ctx.moveTo(x-6,WALL_Y-13);ctx.lineTo(x,WALL_Y-13-8-upN('wall')*3);ctx.lineTo(x+6,WALL_Y-13);ctx.closePath();ctx.fill();ctx.stroke();}ctx.restore();}
+ drawCells();
  for(const u of B.units)if(u.guard){const ln=u.lane!==undefined?u.lane:u.col,x0=GX+(ln-u.guard)*GAP,x1=GX+(ln+u.guard)*GAP+CS;ctx.save();ctx.fillStyle='rgba(170,210,255,.10)';ctx.strokeStyle='rgba(190,225,255,.45)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);rr(Math.max(8,x0-4),GY-6,Math.min(W-8,x1+4)-Math.max(8,x0-4),2*GAP-4,14);ctx.fill();ctx.stroke();ctx.restore();}
  const all=[...B.units.map(u=>({y:u.y,u})),...B.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
  for(const o of all){
@@ -782,7 +804,7 @@ function drawBattle(){
    if(u.up>0)txt('★'.repeat(u.up),u.x,u.y+48,11,'#ffd86b','center');
    if(u.gl>0)txt('▲'+u.gl,u.x+22,u.y-24,11,'#ffd86b','center');}
   else drawEnemy(o.e);}
- drawProj();drawFx();
+ drawOrbs();drawProj();drawFx();
  for(const t of B.txt){ctx.globalAlpha=Math.min(1,(.85-t.t)*3);txt(String(t.s),t.x,t.y,t.sz,t.col,'center');ctx.globalAlpha=1;}
  ctx.restore();
  ambient();ctx.drawImage(VIG,0,0);
@@ -888,13 +910,13 @@ function showHome(){
 const purse=()=>`<span class="cr">${S.cr} кристала</span> · <span class="dm">${S.dia} диаманта</span>`;
 function resetAll(){if(confirm('Да изтрия ли целия прогрес?')){S=defSave();save();showHome();}}
 function elHtml(kind){
- const tb=kind==='knight'?KUPG:EUPG;
- if(S.lvl<EUPG_LVL)return `<div class="small" style="margin-top:.5em">${kind==='knight'?'Цветни рицари':'Елементни стрелци'}: от ниво ${EUPG_LVL} (за кристали)</div>`;
+ const tb=kind==='knight'?KUPG:kind==='mage'?MUPG:EUPG,need=kind==='mage'?MUPG_LVL:EUPG_LVL;
+ if(S.lvl<need)return `<div class="small" style="margin-top:.5em">${kind==='knight'?'Цветни рицари':kind==='mage'?'Цветни магьосници':'Елементни стрелци'}: от ниво ${need} (за кристали)</div>`;
  return `<div style="margin-top:.6em">`+Object.entries(tb).map(([k,e])=>{const have=S.elu&&S.elu[k];
-  const st=kind==='knight'?`Кръв ×${e.hp} · Щета ×${e.dmg}${e.def?' · Защита −'+Math.round(e.def*100)+'%':''}${e.range?' · Обхват '+e.range:''}`:`Щета +${Math.round((e.mul-1)*100)}%`;
-  return `<div class="row" style="margin-top:.3em;gap:.5em"><div style="display:flex;gap:.5em;align-items:center">${kind==='archer'?portrait(k):''}<div><b class="${k==='ice'||k==='lightning'||k==='white'?'cr':'rb'}">${e.n}</b><div class="small">${e.d} ${st} · ${e.gold} злато</div></div></div>${have?'<span class="tag">✓</span>':`<button class="btn sm ${S.cr>=e.cost?'':'dim'}" onclick="buyEl('${k}')">${e.cost} кристала</button>`}</div>`;}).join('')+`</div>`;
+  const st=kind==='mage'?`Щета ×${e.mul}`:kind==='knight'?`Кръв ×${e.hp} · Щета ×${e.dmg}${e.def?' · Защита −'+Math.round(e.def*100)+'%':''}${e.range?' · Обхват '+e.range:''}`:`Щета +${Math.round((e.mul-1)*100)}%`;
+  return `<div class="row" style="margin-top:.3em;gap:.5em"><div style="display:flex;gap:.5em;align-items:center">${kind==='archer'?portrait(k):''}<div><b class="${k==='ice'||k==='lightning'||k==='white'||k==='blue'?'cr':k==='yellow'?'gold':'rb'}">${e.n}</b><div class="small">${e.d} ${st} · ${e.gold} злато</div></div></div>${have?'<span class="tag">✓</span>':`<button class="btn sm ${S.cr>=e.cost?'':'dim'}" onclick="buyEl('${k}')">${e.cost} кристала</button>`}</div>`;}).join('')+`</div>`;
 }
-function buyEl(k){const e=EUPG[k]||KUPG[k];if(S.lvl<EUPG_LVL||(S.elu&&S.elu[k]))return;if(S.cr<e.cost)return alert('Нямаш достатъчно кристали.');S.cr-=e.cost;S.elu=S.elu||{};S.elu[k]=1;save();showArmy();}
+function buyEl(k){const e=EUPG[k]||KUPG[k]||MUPG[k];if(S.lvl<(MUPG[k]?MUPG_LVL:EUPG_LVL)||(S.elu&&S.elu[k]))return;if(S.cr<e.cost)return alert('Нямаш достатъчно кристали.');S.cr-=e.cost;S.elu=S.elu||{};S.elu[k]=1;save();showArmy();}
 function upgHtml(k){
  if(!UPGRADABLE[k])return S.lvl>=5?'<div class="small">Подобрения: скоро</div>':'';
  const n=upN(k),stars='★'.repeat(n)+'☆'.repeat(5-n);
@@ -913,9 +935,18 @@ function showArmy(){scr.className='';
  Object.entries(UNITS).map(([k,u])=>{const ok=S.lvl>=u.unlock,um=upMult(k);
   return `<div class="card ${ok?'':'lock'}"><div style="display:flex;gap:.7em">${k==='archer'?portrait('base'):''}<div style="flex:1"><div class="row"><b>${ok?tierName(S.lvl)+' ':''}${u.name}</b>${ok?`<span class="tag">${u.cost} злато</span>`:`<span class="tag">ниво ${u.unlock}</span>`}</div>
   <div class="small">${u.desc}</div>
-  <div class="small">Кръв ${Math.round(u.hp*m*um)} · Щета ${Math.round(u.dmg*m*um)} · Скорост ${(u.rate*(1+.06*upN(k))).toFixed(2)}/с${u.splash?' · Площ':''}</div>${ok?upgHtml(k):''}${k==='archer'||k==='knight'?elHtml(k):''}</div></div></div>`;}).join('')+
- `<button class="btn alt" onclick="showHome()">Назад</button>`;
+  <div class="small">Кръв ${Math.round(u.hp*m*um)} · Щета ${Math.round(u.dmg*m*um)} · Скорост ${(u.rate*(1+.06*upN(k))).toFixed(2)}/с${u.splash?' · Площ':''}</div>${ok?upgHtml(k):''}${k==='archer'||k==='knight'||k==='mage'?elHtml(k):''}</div></div></div>`;}).join('')+
+ wallCard()+`<button class="btn alt" onclick="showHome()">Назад</button>`;
 }
+function wallCard(){
+ const n=upN('wall'),stars='★'.repeat(n)+'☆'.repeat(5-n);
+ let act;
+ if(S.lvl<WALL_LVL)act=`<span class="tag">ниво ${WALL_LVL}</span>`;
+ else if(n>=5)act='<span class="tag">МАКС</span>';
+ else act=`<button class="btn sm ${S.cr>=WALL_COST[n]?'':'dim'}" onclick="buyWall()">Подобри ${WALL_COST[n]} кристала</button>`;
+ return `<div class="card ${S.lvl>=WALL_LVL?'':'lock'}"><div class="row"><b>Крепостна стена</b></div><div class="small">Всяка звезда: +20% кръв на стената и шипове, които нараняват враговете, които я удрят (+6 щета на удар).</div><div class="small">Кръв ×${wallHpMul().toFixed(1)} · Шипове ${wallSpike()?wallSpike()+' щета':'няма'}</div><div class="row" style="margin-top:.4em"><span class="gold">${stars}</span>${act}</div></div>`;
+}
+function buyWall(){const n=upN('wall');if(n>=5||S.lvl<WALL_LVL)return;if(S.cr<WALL_COST[n])return alert('Нямаш достатъчно кристали.');S.cr-=WALL_COST[n];S.up.wall=n+1;save();showArmy();}
 let viewCmd=0;
 function showCmd(){scr.className='';
  const items=S.owned.includes(viewCmd)?cmdItems(viewCmd):'';
