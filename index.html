@@ -60,7 +60,7 @@ const EUPG={fire:{n:'Огнен стрелец',cost:300,mul:1.35,gold:45,d:'З�
 /* Рицарски разновидности (отключват се с кристали): черен — много щета; червен — копие, по-далеч, повече щета и кръв; бял — огромна защита, пази 3 пътеки. */
 const KUPG={black:{n:'Черен рицар',cost:400,gold:60,hp:1.15,dmg:1.8,d:'Много щета, малко повече кръв.'},
  red:{n:'Червен рицар',cost:350,gold:55,hp:1.3,dmg:1.3,range:150,d:'Копие: удря по-надалеч. Повече щета и кръв.'},
- white:{n:'Бял рицар',cost:800,gold:60,hp:1.8,dmg:.8,def:.6,guard:1,heal:1,d:'Огромна защита (−60% щета) и много кръв. Пази 3 пътеки — враговете атакуват него. Лекува всички войници с по 1 кръв в секунда.'}};
+ white:{n:'Бял рицар',cost:800,gold:60,hp:1.8,dmg:.8,def:.6,guard:1,heal:1,d:'Огромна защита (−60% щета) и много кръв. Пази 3 пътеки — враговете атакуват него. Лекува всички войници и стената с по 1 кръв в секунда.'}};
 const EUPG_LVL=5,GUP_COST=15,GUP_MAX=10;
 const CLS_NAME={archer:'Стрелец',knight:'Рицар',mage:'Магьосник'};
 const CMD_COST=120;
@@ -105,7 +105,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=30; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=31; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -159,13 +159,14 @@ const EN={
 const GOLD={grunt:2,scout:3,shield:3,brute:4,boss:5};
 const need=l=>60+45*l;
 /* подобрения на бойните единици: отключват се от ниво 5, засега за рицари и стрелци */
+const WALL_COST=[150,350,600,1000,1500],WALL_LVL=2,wallHpMul=()=>1+.2*upN('wall'),wallSpike=()=>6*upN('wall');
 const UPG_LVL=[5,8,11,14,17],UPG_COST=[200,400,700,1100,1600],UPGRADABLE={archer:1,knight:1};
 const upN=k=>(S.up&&S.up[k])||0;
 const upMult=k=>1+.2*upN(k);
 const tierName=l=>l>=20?'Майстор':l>=10?'Елитен':'Новобранец';
 
 /* ============ ЗАПИС ============ */
-function defSave(){return {level:1,sel2:-1,hl:{},elu:{},cr:0,dia:0,xp:0,lvl:1,owned:[],eq:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0}};}
+function defSave(){return {level:1,sel2:-1,hl:{},elu:{},cr:0,dia:0,xp:0,lvl:1,owned:[],eq:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0,wall:0}};}
 let S=defSave();
 try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){S=Object.assign(defSave(),r);if(r.gold){S.cr+=r.gold;delete S.gold;}if(r.ruby){S.cr+=r.ruby;delete S.ruby;}if(!r.level)S.level=Math.max(1,Math.min(7,(r.battles||0)+1));}}catch(e){}
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}};
@@ -553,7 +554,7 @@ function startBattle(){wake(true);
  scr.style.display='none';
  const L=S.level||1,lv=L-1;
  B={race:lv%RACES.length,L,lv,last:4+(lv%7),theme:lv%4,dif:L===1?.45:L===2?.5:L===3?.6:L===4?.75:L===5?.9:1,cm:1,hm:Math.pow(1.13,lv)*(1+.012*lv*lv),dm:1,units:[],enemies:[],proj:[],fx:[],txt:[],sup:Math.round(70*(1+heroSum('start'))),wave:1,phase:'banner',bt:2,queue:[],st:0,
-    wallMax:Math.round((250+15*(S.lvl-1))*(1+heroSum('wall'))),kills:0,t:0,sel:'archer',av:{archer:'base',knight:'base'},over:false,toast:null,toastT:0,shake:0,hurt:0,mx:-1,my:-1};
+    wallMax:Math.round((250+15*(S.lvl-1))*(1+heroSum('wall'))*wallHpMul()),kills:0,t:0,sel:'archer',av:{archer:'base',knight:'base'},over:false,toast:null,toastT:0,shake:0,hurt:0,mx:-1,my:-1};
  B.wall=B.wallMax;toast('Ниво '+L+' · '+THEMES[lv%4].name+' · '+B.last+' вълни · '+RACES[B.race].n);
  [S.sel,S.sel2].forEach((i,slot)=>{if(i>=0&&S.owned.includes(i)&&(slot===0||i!==S.sel))B.units.push(mkHero(slot,i));});
 }
@@ -617,13 +618,14 @@ function update(dt){
    if(bl){ if(Math.random()<bl.dodge){floatText(bl.x,bl.y-30,'Пропуск','#8cf');}
      else{const dd=e.dmg*(1-(bl.def||0));bl.hp-=dd;bl.flash=.12;floatText(bl.x,bl.y-40,Math.round(dd),bl.def?'#9fd0ff':'#ff6b5a',16);burst(bl.x,bl.y,'#ff4a3a',5);sfx(90,.06,'square',.03);
       if(bl.hp<=0){B.units=B.units.filter(u=>u!==bl);burst(bl.x,bl.y,'#bbb',14);puff(bl.x,bl.y+10,6);} } }
-   else{B.wall-=e.dmg;B.shake=.25;B.hurt=.35;floatText(e.x,WALL_Y-14,Math.round(e.dmg),'#ff6b5a',18);sfx(70,.12,'sawtooth',.04);
+   else{B.wall-=e.dmg;if(wallSpike()>0){dmgEnemy(e,wallSpike(),null);burst(e.x,WALL_Y-6,'#cfd6e2',4);}B.shake=.25;B.hurt=.35;floatText(e.x,WALL_Y-14,Math.round(e.dmg),'#ff6b5a',18);sfx(70,.12,'sawtooth',.04);
     if(B.wall<=0){B.wall=0;endBattle();return;}}
   }}
  }
  for(const u of B.units){
   u.cd-=dt;u.flash=Math.max(0,u.flash-dt);u.atk=Math.max(0,u.atk-dt);u.born+=dt;
-  if(u.kv==='white'){u.ht=(u.ht||0)+dt;const tick=u.ht>=1;if(tick)u.ht-=1;for(const o of B.units)if(!o.hero&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+dt);if(tick)floatText(o.x+10,o.y-30,'+1','#7dff9a',11);}}
+  if(u.kv==='white'){u.ht=(u.ht||0)+dt;const tick=u.ht>=1;if(tick)u.ht-=1;for(const o of B.units)if(!o.hero&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+dt);if(tick)floatText(o.x+10,o.y-30,'+1','#7dff9a',11);}
+   if(B.wall<B.wallMax){B.wall=Math.min(B.wallMax,B.wall+dt);if(tick)floatText(W/2,WALL_Y-24,'+1','#7dff9a',11);}}
   if(u.kind==='knight'&&!u.hero){ // рицарите излизат сами срещу наближаващ враг и се връщат на мястото си
    let tg=null,bd=1e9;
    for(const e of B.enemies){if(e.dead||e.y<300||Math.abs(e.col-u.col)>1)continue;const d0=-e.y+(e.col===u.col?1000:0)*-1;if(d0<bd){bd=d0;tg=e;}}
@@ -772,7 +774,9 @@ function drawCells(){
 function drawBattle(){
  ctx.setTransform(sc,0,0,sc,0,0);ctx.clearRect(0,0,W,H);
  ctx.save();if(B.shake>0)ctx.translate((Math.random()-.5)*7,(Math.random()-.5)*7);
- scene();drawCells();
+ scene();
+ if(upN('wall')>0){ctx.save();ctx.fillStyle=lg(0,WALL_Y-30,0,WALL_Y-12,'#e8edf4','#7a8494');ctx.strokeStyle=OUT;ctx.lineWidth=1;for(let x=38;x<W-30;x+=30){ctx.beginPath();ctx.moveTo(x-6,WALL_Y-13);ctx.lineTo(x,WALL_Y-13-8-upN('wall')*3);ctx.lineTo(x+6,WALL_Y-13);ctx.closePath();ctx.fill();ctx.stroke();}ctx.restore();}
+ drawCells();
  for(const u of B.units)if(u.guard){const ln=u.lane!==undefined?u.lane:u.col,x0=GX+(ln-u.guard)*GAP,x1=GX+(ln+u.guard)*GAP+CS;ctx.save();ctx.fillStyle='rgba(170,210,255,.10)';ctx.strokeStyle='rgba(190,225,255,.45)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);rr(Math.max(8,x0-4),GY-6,Math.min(W-8,x1+4)-Math.max(8,x0-4),2*GAP-4,14);ctx.fill();ctx.stroke();ctx.restore();}
  const all=[...B.units.map(u=>({y:u.y,u})),...B.enemies.map(e=>({y:e.y,e}))].sort((a,b)=>a.y-b.y);
  for(const o of all){
@@ -914,8 +918,17 @@ function showArmy(){scr.className='';
   return `<div class="card ${ok?'':'lock'}"><div style="display:flex;gap:.7em">${k==='archer'?portrait('base'):''}<div style="flex:1"><div class="row"><b>${ok?tierName(S.lvl)+' ':''}${u.name}</b>${ok?`<span class="tag">${u.cost} злато</span>`:`<span class="tag">ниво ${u.unlock}</span>`}</div>
   <div class="small">${u.desc}</div>
   <div class="small">Кръв ${Math.round(u.hp*m*um)} · Щета ${Math.round(u.dmg*m*um)} · Скорост ${(u.rate*(1+.06*upN(k))).toFixed(2)}/с${u.splash?' · Площ':''}</div>${ok?upgHtml(k):''}${k==='archer'||k==='knight'?elHtml(k):''}</div></div></div>`;}).join('')+
- `<button class="btn alt" onclick="showHome()">Назад</button>`;
+ wallCard()+`<button class="btn alt" onclick="showHome()">Назад</button>`;
 }
+function wallCard(){
+ const n=upN('wall'),stars='★'.repeat(n)+'☆'.repeat(5-n);
+ let act;
+ if(S.lvl<WALL_LVL)act=`<span class="tag">ниво ${WALL_LVL}</span>`;
+ else if(n>=5)act='<span class="tag">МАКС</span>';
+ else act=`<button class="btn sm ${S.cr>=WALL_COST[n]?'':'dim'}" onclick="buyWall()">Подобри ${WALL_COST[n]} кристала</button>`;
+ return `<div class="card ${S.lvl>=WALL_LVL?'':'lock'}"><div class="row"><b>Крепостна стена</b></div><div class="small">Всяка звезда: +20% кръв на стената и шипове, които нараняват враговете, които я удрят (+6 щета на удар).</div><div class="small">Кръв ×${wallHpMul().toFixed(1)} · Шипове ${wallSpike()?wallSpike()+' щета':'няма'}</div><div class="row" style="margin-top:.4em"><span class="gold">${stars}</span>${act}</div></div>`;
+}
+function buyWall(){const n=upN('wall');if(n>=5||S.lvl<WALL_LVL)return;if(S.cr<WALL_COST[n])return alert('Нямаш достатъчно кристали.');S.cr-=WALL_COST[n];S.up.wall=n+1;save();showArmy();}
 let viewCmd=0;
 function showCmd(){scr.className='';
  const items=S.owned.includes(viewCmd)?cmdItems(viewCmd):'';
