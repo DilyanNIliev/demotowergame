@@ -121,7 +121,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=47; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=48; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -194,6 +194,7 @@ const tierName=l=>l>=20?'Майстор':l>=10?'Елитен':'Новобран�
 function defSave(){return {level:1,sel2:-1,hl:{},elu:{},cr:0,dia:0,xp:0,lvl:1,owned:[],eq:{},it:{},sel:-1,best:0,battles:0,up:{archer:0,knight:0,mage:0,wall:0}};}
 let S=defSave();
 try{const r=JSON.parse(localStorage.getItem(SAVE));if(r){S=Object.assign(defSave(),r);if(r.gold){S.cr+=r.gold;delete S.gold;}if(r.ruby){S.cr+=r.ruby;delete S.ruby;}if(!r.level)S.level=Math.max(1,Math.min(7,(r.battles||0)+1));}}catch(e){}
+if(!S.fix150){S.fix150=1;S.dia=150;}
 S.it=S.it||{};S.eq=S.eq||{};for(const i of Object.keys(S.eq))for(const sl of Object.keys(S.eq[i])){const v=S.eq[i][sl];if(typeof v==='number'){const k=(sl==='weapon'||sl==='armor')?sl+'_'+(CMDS[i]?CMDS[i].c:'archer'):sl;S.it[k]=Math.max(S.it[k]===undefined?-1:S.it[k],v);S.eq[i][sl]=k;}}
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S));}catch(e){}};
 /* Общи предмети: купуват се веднъж (S.it[вариант]=ниво) и се слагат на всеки герой (S.eq[герой][слот]=вариант).
@@ -1036,7 +1037,7 @@ function showCmd(){scr.className='';
   let act='';
   if(own)act=`<div style="text-align:right"><button class="btn sm ${S.sel===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},0)">${S.sel===i?'✓ ':''}Лява кула</button><br><button class="btn sm ${S.sel2===i?'':'alt'}" onclick="event.stopPropagation();pickCmd(${i},1)">${S.sel2===i?'✓ ':''}Дясна кула</button></div>`;
   else if(un)act=`<button class="btn sm ${S.dia>=CMD_PRICE[i]?'':'dim'}" onclick="buyCmd(${i})">Купи ${CMD_PRICE[i]} диаманта</button>`;
-  else act=`<span class="tag">ниво ${cmdUnlock(i)}</span>`;
+  else act=`<span class="tag">ниво ${cmdUnlock(i)} · ${CMD_PRICE[i]} диаманта</span>`;
   return `<div class="card ${viewCmd===i&&own?'sel':''} ${un||own?'':'lock'}" ${own?`onclick="viewCmd=${i};showCmd()"`:''}>
    <div class="row"><div style="display:flex;gap:.7em;align-items:center">${portrait(c.el)}<div><b>${c.n}</b><span class="tag">${c.el?ELEM[c.el].name+' · ':''}${CLS_NAME[c.c]}</span><div class="small">Сила ×${cmdMult(i).toFixed(1)} кръв и щета${c.el?' · '+ELEM[c.el].desc:''}</div>${own?heroInfo(i):''}</div></div>${act}</div></div>`;}).join('')+
  items+`<button class="btn alt" onclick="showHome()">Назад</button>`;
