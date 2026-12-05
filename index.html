@@ -122,7 +122,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=55; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=56; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -577,7 +577,7 @@ function drawEnemy(e){
   if(R.tusks){ctx.fillStyle='#f4f0dc';ctx.strokeStyle=OUT;ctx.lineWidth=.9;for(const sd of [-1,1]){ctx.beginPath();ctx.moveTo(sd*3.2,-36);ctx.lineTo(sd*4.6,-43);ctx.lineTo(sd*5.6,-36);ctx.closePath();ctx.fill();ctx.stroke();}}
  };
  person(o,pre,post2);
-if(e.slow>0){glow(e.x,e.y-10*s,40*s,'rgba(120,220,255,1)',.45);}
+if(e.slow>0){glow(e.x,e.y-10*s,56*s,'rgba(120,220,255,1)',.6);ctx.save();ctx.globalAlpha=.55;ctx.fillStyle='#cfefff';ctx.beginPath();ctx.ellipse(e.x,e.y+4*s,22*s,7*s,0,0,TAU);ctx.fill();ctx.restore();}
  if(e.dot>0){for(let i=0;i<3;i++)glow(e.x+Math.sin(T*3+i*2)*12*s,e.y-20*s-((T*30+i*12)%30)*s,7,`rgba(${e.dotRgb||'110,255,70'},1)`,.8);}
  if(e.hp<e.maxhp)hpbar(e.x,e.y-(big?64:54)*s-8,Math.max(28,e.r*2.2),e.hp/e.maxhp,'#ff5a4a');
 }
@@ -647,7 +647,7 @@ function elemHit(p){const E=ELEM[p.elem],t=p.tgt;burst(p.lx,p.ly,E.col,12);ring(
  if(p.elem==='lightning'){for(const e of B.enemies)if(!e.dead&&e!==t&&Math.hypot(e.x-t.x,e.y-t.y)-e.r<=20){dmgEnemy(e,p.dmg*.5,p.src);B.fx.push({k:'bolt',x:t.x,y:t.y,x2:e.x,y2:e.y,vx:0,vy:0,t:0,life:.25,col:E.col});}sfx(900,.08,'sawtooth',.02);}
  else if(p.elem==='fire'){igniteDot(t,3,4,E.rgb);const near=B.enemies.filter(e=>!e.dead&&e!==t&&Math.hypot(e.x-t.x,e.y-t.y)-e.r<=70).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)).slice(0,2);
   for(const e of near){igniteDot(e,3,4,E.rgb);B.fx.push({k:'bolt',x:t.x,y:t.y,x2:e.x,y2:e.y,vx:0,vy:0,t:0,life:.2,col:E.col});}}
- else if(p.elem==='ice')t.slow=4;
+ else if(p.elem==='ice'){t.slow=4;floatText(t.x+12,t.y-t.r-26,'❄ −45%','#6fe3ff',12);for(let i=0;i<5;i++)B.fx.push({k:'spark',x:t.x,y:t.y,vx:(Math.random()-.5)*90,vy:-30-Math.random()*60,t:0,life:.5,col:'#bff3ff'});}
  else{igniteDot(t,5,4,E.rgb);puff(p.lx,p.ly,3);}
 }
 function mageHit(p){const t=p.tgt,rgb=MRGB[p.mv];ring(p.lx,p.ly,p.mv==='red'?55:30,rgb);burst(p.lx,p.ly,p.mv==='red'?'#ff8a3a':p.mv==='blue'?'#8fe0ff':'#ffe860',12);
