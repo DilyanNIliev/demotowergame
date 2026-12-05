@@ -71,8 +71,8 @@ const EUPG_LVL=5,GUP_COST=15,GUP_MAX=10;
 const CLS_NAME={archer:'Стрелец',knight:'Рицар',mage:'Магьосник'};
 const CMD_COST=120;
 /* Герои на кулите: до двама, по един на всяка кула. Печелят опит след всяка вълна (ниво 1–10) и откриват умения. */
-const HSK={archer:[{l:3,n:'Аура на стрелците',d:'+10% щета на всички стрелци и двоен изстрел на героя.'},{l:7,n:'Подкрепление',d:'В началото на всяка вълна призовава обикновен стрелец на свободно поле. Героят стреля по-бързо (+35%).'},{l:10,n:'Мощна аура',d:'+20% щета на стрелците, стрелците и ъпгрейдите им са с 20% по-евтини. Градушка на всеки 10 сек.'}],
- knight:[{l:3,n:'Аура на защитата',d:'Всички войници получават 10% по-малко щета. Лекува всички рицари с по 1 кръв на 2 сек.'},{l:7,n:'Подкрепление',d:'В началото на всяка вълна призовава обикновен рицар на свободно поле.'},{l:10,n:'Железен строй',d:'Защита 20%, лекува рицарите с по 2 кръв/сек, рицарите и ъпгрейдите им са с 20% по-евтини. Земен удар на всеки 10 сек.'}],
+const HSK={archer:[{l:3,n:'Аура на стрелците',d:'+10% щета на всички стрелци и двоен изстрел на героя.'},{l:7,n:'Подкрепление',d:'Щом героят стане ниво 7, призовава един обикновен стрелец на свободно поле. Героят стреля по-бързо (+35%).'},{l:10,n:'Мощна аура',d:'+20% щета на стрелците, стрелците и ъпгрейдите им са с 20% по-евтини. Градушка на всеки 10 сек.'}],
+ knight:[{l:3,n:'Аура на защитата',d:'Всички войници получават 10% по-малко щета. Лекува всички рицари с по 1 кръв на 2 сек.'},{l:7,n:'Подкрепление',d:'Щом героят стане ниво 7, призовава един обикновен рицар на свободно поле.'},{l:10,n:'Железен строй',d:'Защита 20%, лекува рицарите с по 2 кръв/сек, рицарите и ъпгрейдите им са с 20% по-евтини. Земен удар на всеки 10 сек.'}],
  mage:[{l:3,n:'Голяма площ',d:'+60% площ на магията.'},{l:6,n:'Вледеняване',d:'На всеки 8 сек. забавя враговете около кулата.'},{l:10,n:'Метеор',d:'На всеки 10 сек. метеор удря голяма площ.'}]};
 const SPELLS={fire:{n:'Огнена топка',d:'Удря най-гъстата група: 100 щета на 5-те най-близки до удара врага.',l:1},frost:{n:'Ледена буря',d:'Забавя всички врагове за 4 сек. и ги наранява.',l:5}};
 const HMAX=10,hNeed=l=>120+60*(l-1);
@@ -98,7 +98,8 @@ function castSpell(u,k){if(u.spW===B.wave)return;const live=B.enemies.filter(e=>
  else{ring(u.x,u.y,400,'140,230,255');for(const e of live){e.slow=4;dmgEnemy(e,u.dmg*2,u,DCOL.ice);}sfx(500,.3,'triangle',.04);toast('Ледена буря!');}}
 function heroSkills(u,dt){
  const live=B.enemies.filter(e=>!e.dead&&e.y>0);
- if(u.sw!==B.wave){u.sw=B.wave;if((u.kind==='knight'||u.kind==='archer')&&u.hlv>=7){const f=freeCell();if(f){const nu=mkUnit(u.kind,f[0],f[1],-1);nu.born=.25;B.units.push(nu);burst(nu.x,nu.y,'#ffe08a',16);ring(nu.x,nu.y,40,'255,230,140');toast('Подкрепление!');}}}
+B.sm=B.sm||{};
+ if(!B.sm[u.kind]&&(u.kind==='knight'||u.kind==='archer')&&u.hlv>=7){const f=freeCell();if(f){B.sm[u.kind]=1;const nu=mkUnit(u.kind,f[0],f[1],-1);nu.born=.25;B.units.push(nu);burst(nu.x,nu.y,'#ffe08a',16);ring(nu.x,nu.y,40,'255,230,140');toast('Подкрепление!');}}
  if(u.kind==='knight'&&u.hlv>=3){u.ht=(u.ht||0)+dt;const hr=u.hlv>=10?2:.5;for(const o of B.units)if(o.kind==='knight'&&!o.hero&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+hr*dt);}if(u.ht>=(u.hlv>=10?1:2)){u.ht=0;for(const o of B.units)if(o.kind==='knight'&&!o.hero&&o.hp<o.maxhp)floatText(o.x+10,o.y-30,'+'+(u.hlv>=10?2:1),'#7dff9a',11);}}
  if(u.kind==='archer'&&u.hlv>=10){u.t1+=dt;if(u.t1>=10&&live.length){u.t1=0;for(let i=0;i<6;i++){const t=live[Math.floor(Math.random()*live.length)];B.proj.push({x:u.x,y:u.y-12,tgt:t,lx:t.x,ly:t.y,dmg:u.dmg*.6,sp:700,kind:'archer',splash:0,src:u,trail:[],elem:(CMDS[u.ci].el)||null});}sfx(300,.2,'sawtooth',.03);toast('Градушка!');}}
  if(u.kind==='knight'&&u.hlv>=10){u.t1+=dt;if(u.t1>=10&&live.length){u.t1=0;ring(u.x,u.y,240,'255,220,120');B.shake=.3;for(const e of live)if(Math.hypot(e.x-u.x,e.y-u.y)<=240+e.r){dmgEnemy(e,u.dmg*3,u);e.slow=2;}sfx(80,.25,'sawtooth',.05);toast('Земен удар!');}}
@@ -120,7 +121,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=37; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=38; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -710,8 +711,8 @@ function cardInfo(k){
 function unitName(u){return u.hero?CMDS[u.ci].n:u.kv?KUPG[u.kv].n:u.mv?MUPG[u.mv].n:u.el?EUPG[u.el].n:UNITS[u.kind].name;}
 function openPop(u){
  const opts=[];
- if(u.hero){if(u.kind==='archer')for(const [k,sp] of Object.entries(SPELLS)){const ok=u.hlv>=sp.l,used=u.spW===B.wave;opts.push({t:(ok?'✦ ':'🔒 ')+sp.n,sub:!ok?'отключва се на ниво '+sp.l:used?'вече използвана през тази вълна':sp.d,cost:0,dis:!ok||used,act:()=>castSpell(u,k)});}
- for(const k of HSK[u.kind])opts.push({t:(u.hlv>=k.l?'★ ':'🔒 ')+k.n,sub:u.hlv>=k.l?k.d:'отключва се на ниво '+k.l,cost:0,dis:true});B.pop={u,opts};return;}
+ if(u.hero){if(u.kind==='archer')for(const [k,sp] of Object.entries(SPELLS)){const ok=u.hlv>=sp.l,used=u.spW===B.wave;opts.push({t:(ok?'✦ ':'🔒 ')+sp.n,sub:!ok?'отключва се на ниво '+sp.l+' на героя':used?'вече използвана през тази вълна':sp.d,cost:0,dis:!ok||used,act:()=>castSpell(u,k)});}
+ for(const k of HSK[u.kind])opts.push({t:(u.hlv>=k.l?'★ ':'🔒 ')+k.n,sub:u.hlv>=k.l?k.d:'отключва се на ниво '+k.l+' на героя',cost:0,dis:true});B.pop={u,opts};return;}
  if(u.gl<GUP_MAX)opts.push({t:'▲ Вдигни ниво (+10% щета)',sub:'ниво '+u.gl+' → '+(u.gl+1),cost:dsc(u.kind,GUP_COST),act:()=>{u.gl++;u.dmg*=1.1;floatText(u.x,u.y-46,'+10% щета','#ffd86b',14);burst(u.x,u.y,'#ffd86b',8);sfx(760,.08,'triangle',.04);}});
  else opts.push({t:'Максимално ниво',sub:'',cost:0,dis:true});
  if(u.ci<0&&!u.el&&!u.kv&&!u.mv&&(u.kind==='archer'||u.kind==='knight'||u.kind==='mage')){
@@ -987,7 +988,7 @@ function cmdItems(i){
 }
 function heroInfo(i){const lv=hLv(i),h=(S.hl&&S.hl[i])||{lv:1,xp:0};
  const bar=lv>=HMAX?'<div class="small gold">Максимално ниво</div>':`<div class="small">Ниво ${lv} · ${h.xp} / ${hNeed(lv)} XP</div><div class="bar"><i style="width:${100*h.xp/hNeed(lv)}%"></i></div>`;
- return bar+HSK[CMDS[i].c].map(k=>`<div class="small" style="opacity:${lv>=k.l?1:.45}">${lv>=k.l?'★':'🔒 ниво '+k.l+':'} <b>${k.n}</b> — ${k.d}</div>`).join('');}
+ return bar+(CMDS[i].c!=='mage'?`<div class="small">★ ниво 1 на героя: <b>Отстъпка</b> — ${CMDS[i].c==='knight'?'рицарите':'стрелците'} и ъпгрейдите им са с 10% по-евтини в битка</div>`:'')+(CMDS[i].c==='archer'?`<div class="small" style="opacity:${lv>=1?1:.45}">★ ниво 1 на героя: <b>${SPELLS.fire.n}</b> · ниво ${SPELLS.frost.l} на героя: <b>${SPELLS.frost.n}</b> — магия на вълна (клик върху героя)</div>`:'')+HSK[CMDS[i].c].map(k=>`<div class="small" style="opacity:${lv>=k.l?1:.45}">${lv>=k.l?'★ ниво '+k.l+' на героя:':'🔒 ниво '+k.l+' на героя:'} <b>${k.n}</b> — ${k.d}</div>`).join('');}
 function pickCmd(i,slot){if(slot===0){if(S.sel===i)S.sel=-1;else{if(S.sel2===i)S.sel2=-1;S.sel=i;}}else{if(S.sel2===i)S.sel2=-1;else{if(S.sel===i)S.sel=-1;S.sel2=i;}}viewCmd=i;save();showCmd();}
 function buyCmd(i){if(S.dia<CMD_PRICE[i]/10)return alert('Нямаш достатъчно диаманти.');S.dia-=CMD_PRICE[i]/10;S.owned.push(i);S.sel=i;viewCmd=i;save();showCmd();}
 function buyItem(i,s){const e=S.eq[i]=S.eq[i]||{};const nt=(e[s]===undefined?-1:e[s])+1;
