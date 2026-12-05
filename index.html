@@ -105,7 +105,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=21; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=22; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -525,7 +525,7 @@ let B=null;
 const cell=(c,r)=>({x:GX+c*GAP+CS/2,y:GY+r*GAP+CS/2});
 function mkUnit(kind,col,row,ci,el){
  const kv=KUPG[el]&&kind==='knight'?KUPG[el]:null;if(kv)ci=ci;else if(!(EUPG[el]&&kind==='archer'))el=null;
- const b=UNITS[kind],m=(1+.12*(S.lvl-1))*upMult(kind);let hp=b.hp*m*(kv?kv.hp:1),dmg=b.dmg*m*((el&&EUPG[el]&&!kv)?EUPG[el].mul:1)*(kv?kv.dmg:1),rate=b.rate*(1+.06*upN(kind)),dodge=0;
+ const b=UNITS[kind],m=upMult(kind);let hp=b.hp*m*(kv?kv.hp:1),dmg=b.dmg*m*((el&&EUPG[el]&&!kv)?EUPG[el].mul:1)*(kv?kv.dmg:1),rate=b.rate*(1+.06*upN(kind)),dodge=0;
  if(ci>=0){const k=cmdBonus(ci),cm=cmdMult(ci);hp*=cm*k.hp;dmg*=cm*k.dmg;rate*=k.rate;dodge=k.dodge;}
  const c=cell(col,row);
  return {kind,ci,col,row,x:c.x,y:c.y,hp,maxhp:hp,dmg,range:(kv&&kv.range)||b.range,def:(kv&&kv.def)||0,guard:(kv&&kv.guard)||0,kv:kv?el:null,rate,cd:.3,splash:b.splash||0,dodge,flash:0,atk:0,born:0,aim:0,up:upN(kind),el:kv?null:(el||null),gl:0};
@@ -804,7 +804,7 @@ function draw(){if(B)drawBattle();else drawMenu();}
 /* ============ КРАЙ НА БИТКА ============ */
 function addXp(x,msgs){
  S.xp+=x;
- while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;msgs.push('Ниво '+S.lvl+'! Войниците ти стават по-силни.');
+ while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;msgs.push('Ниво '+S.lvl+'! Отключват се нови неща.');
    for(const [k,u] of Object.entries(UNITS))if(u.unlock===S.lvl)msgs.push('Нов войник: '+u.name+'!');
    if(S.lvl===5)msgs.push('Отключени са подобрения за Рицари и Стрелци (меню Армия)!');
    if(S.lvl===10){if(!S.owned.includes(0)){S.owned.push(0);S.sel=S.sel<0?0:S.sel;}msgs.push('Получаваш първия си командир: '+CMDS[0].n+'! Втори командир вече се продава.');}
@@ -875,8 +875,8 @@ function upgHtml(k){
 function buyUp(k){const n=upN(k);if(n>=5||S.lvl<UPG_LVL[n])return;if(S.cr<UPG_COST[n])return alert('Нямаш достатъчно кристали.');
  S.cr-=UPG_COST[n];S.up[k]=n+1;save();showArmy();}
 function showArmy(){scr.className='';
- const m=1+.12*(S.lvl-1);
- scr.innerHTML=`<h2>Армия</h2><div class="sub">Ниво ${S.lvl} · ранг ${tierName(S.lvl)} · +${Math.round((m-1)*100)}% към всички войници · <span>${purse()}</span></div>`+
+ const m=1;
+ scr.innerHTML=`<h2>Армия</h2><div class="sub">Ниво ${S.lvl} · ранг ${tierName(S.lvl)} · силата расте само с подобрения и предмети · <span>${purse()}</span></div>`+
  Object.entries(UNITS).map(([k,u])=>{const ok=S.lvl>=u.unlock,um=upMult(k);
   return `<div class="card ${ok?'':'lock'}"><div style="display:flex;gap:.7em">${k==='archer'?portrait('base'):''}<div style="flex:1"><div class="row"><b>${ok?tierName(S.lvl)+' ':''}${u.name}</b>${ok?`<span class="tag">${u.cost} злато</span>`:`<span class="tag">ниво ${u.unlock}</span>`}</div>
   <div class="small">${u.desc}</div>
