@@ -121,7 +121,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=42; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=43; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -187,7 +187,7 @@ const need=l=>60+45*l;
 const WALL_COST=[150,350,600,1000,1500],WALL_LVL=2,wallHpMul=()=>1+.2*upN('wall'),wallSpike=()=>6*upN('wall');
 const UPG_LVL=[5,8,11,14,17],UPG_COST=[200,400,700,1100,1600],UPGRADABLE={archer:1,knight:1};
 const upN=k=>(S.up&&S.up[k])||0;
-const upMult=k=>1+.2*upN(k);
+const upMult=k=>1+.2*upN(k),upDmg=k=>k==='archer'?1+.5*upN(k):upMult(k);
 const tierName=l=>l>=20?'Майстор':l>=10?'Елитен':'Новобранец';
 
 /* ============ ЗАПИС ============ */
@@ -585,7 +585,7 @@ let B=null;
 const cell=(c,r)=>({x:GX+c*GAP+CS/2,y:GY+r*GAP+CS/2});
 function mkUnit(kind,col,row,ci,el){
  const kv=KUPG[el]&&kind==='knight'?KUPG[el]:null,mv=MUPG[el]&&kind==='mage'?MUPG[el]:null;if(!kv&&!mv&&!(EUPG[el]&&kind==='archer'))el=null;
- const b=UNITS[kind],m=upMult(kind);let hp=b.hp*m*(kv?kv.hp:1),dmg=b.dmg*m*((el&&EUPG[el]&&!kv&&!mv)?EUPG[el].mul:1)*(kv?kv.dmg:1)*(mv?mv.mul:1),rate=b.rate*(1+.06*upN(kind)),dodge=0;
+ const b=UNITS[kind],m=upMult(kind);let hp=b.hp*m*(kv?kv.hp:1),dmg=b.dmg*upDmg(kind)*((el&&EUPG[el]&&!kv&&!mv)?EUPG[el].mul:1)*(kv?kv.dmg:1)*(mv?mv.mul:1),rate=b.rate*(1+.06*upN(kind)),dodge=0;
  if(ci>=0){const k=cmdBonus(ci),cm=cmdMult(ci);hp*=cm*k.hp;dmg*=cm*k.dmg;rate*=k.rate;dodge=k.dodge;}
  const c=cell(col,row);
  return {kind,ci,col,row,hx:c.x,hy:c.y,x:c.x,y:c.y,hp,maxhp:hp,dmg,range:(kv&&kv.range)||b.range,def:(kv&&kv.def)||0,guard:(kv&&kv.guard)||0,kv:kv?el:null,mv:mv?el:null,rate,cd:.3,splash:b.splash||0,dodge,flash:0,atk:0,born:0,aim:0,up:upN(kind),el:(kv||mv)?null:(el||null),gl:0};
@@ -983,7 +983,7 @@ function upgHtml(k){
  if(n>=5)act='<span class="tag">МАКС</span>';
  else if(S.lvl<UPG_LVL[n])act=`<span class="tag">следващо: ниво ${UPG_LVL[n]}</span>`;
  else act=`<button class="btn sm ${S.cr>=UPG_COST[n]?'':'dim'}" onclick="buyUp('${k}')">Подобри ${UPG_COST[n]} кристала</button>`;
- return `<div class="row" style="margin-top:.4em"><div><span class="gold">${stars}</span><div class="small">Всяка звезда: +20% кръв и щета${k==='archer'?', +6% скорост':''}</div></div>${act}</div>`;
+ return `<div class="row" style="margin-top:.4em"><div><span class="gold">${stars}</span><div class="small">Всяка звезда: ${k==='archer'?'+50% щета, +20% кръв, +6% скорост':'+20% кръв и щета'}</div></div>${act}</div>`;
 }
 function buyUp(k){const n=upN(k);if(n>=5||S.lvl<UPG_LVL[n])return;if(S.cr<UPG_COST[n])return alert('Нямаш достатъчно кристали.');
  S.cr-=UPG_COST[n];S.up[k]=n+1;save();showArmy();}
@@ -1016,7 +1016,7 @@ function showArmy(){scr.className='';
  Object.entries(UNITS).map(([k,u])=>{const ok=S.lvl>=u.unlock,um=upMult(k);
   return `<div class="card ${ok?'':'lock'}"><div style="display:flex;gap:.7em">${k==='archer'?portrait('base'):''}<div style="flex:1"><div class="row"><b>${ok?tierName(S.lvl)+' ':''}${u.name}</b>${ok?`<span class="tag">${u.cost} злато</span>`:`<span class="tag">ниво ${u.unlock}</span>`}</div>
   <div class="small">${u.desc}</div>
-  <div class="small">Кръв ${Math.round(u.hp*m*um)} · Щета ${Math.round(u.dmg*m*um)} · Скорост ${(u.rate*(1+.06*upN(k))).toFixed(2)}/с${u.splash?' · Площ':''}</div>${ok?upgHtml(k):''}${k==='archer'||k==='knight'||k==='mage'?elHtml(k):''}</div></div></div>`;}).join('')+
+  <div class="small">Кръв ${Math.round(u.hp*m*um)} · Щета ${Math.round(u.dmg*m*upDmg(k))} · Скорост ${(u.rate*(1+.06*upN(k))).toFixed(2)}/с${u.splash?' · Площ':''}</div>${ok?upgHtml(k):''}${k==='archer'||k==='knight'||k==='mage'?elHtml(k):''}</div></div></div>`;}).join('')+
  wallCard()+`<button class="btn alt" onclick="showHome()">Назад</button>`;
 }
 function wallCard(){
