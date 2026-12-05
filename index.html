@@ -612,7 +612,7 @@ function drawProj(){
  for(const p of B.proj){
   if(p.kind==='mage'){for(let i=0;i<p.trail.length;i++){const q=p.trail[i];glow(q[0],q[1],4+i*1.3,'rgba(110,230,255,1)',.12+i*.04);}
    glow(p.x,p.y,18,'rgba(120,230,255,1)',.9);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,4.5,0,TAU);ctx.fill();}
-  else if(p.elem&&SPRI[p.elem+'_arrow'].complete&&SPRI[p.elem+'_arrow'].naturalWidth){const im=SPRI[p.elem+'_arrow'],E=ELEM[p.elem];
+  else if(SPRI[(p.elem||'base')+'_arrow'].complete&&SPRI[(p.elem||'base')+'_arrow'].naturalWidth){const im=SPRI[(p.elem||'base')+'_arrow'],E=ELEM[p.elem]||{rgb:'255,230,170'};
    for(let i=0;i<p.trail.length;i++){const q=p.trail[i];glow(q[0],q[1],5+i*1.2,`rgba(${E.rgb},1)`,.1+i*.035);}
    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a===undefined?-Math.PI/2:p.a);const w=im.naturalWidth*.22,h=im.naturalHeight*.22;ctx.drawImage(im,-w*.65,-h/2,w,h);ctx.restore();}
   else{ctx.save();ctx.lineCap='round';
