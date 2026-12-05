@@ -521,7 +521,7 @@ function mkUnit(kind,col,row,ci){
 }
 function startBattle(){
  scr.style.display='none';
- B={units:[],enemies:[],proj:[],fx:[],txt:[],sup:120,wave:1,phase:'banner',bt:2,queue:[],st:0,
+ B={units:[],enemies:[],proj:[],fx:[],txt:[],sup:70,wave:1,phase:'banner',bt:2,queue:[],st:0,
     wallMax:250+15*(S.lvl-1),kills:0,t:0,sel:'archer',over:false,toast:null,toastT:0,shake:0,hurt:0,mx:-1,my:-1};
  B.wall=B.wallMax;
 }
@@ -555,7 +555,7 @@ function dmgEnemy(e,d,src){
  if(e.dead)return;
  if(e.type==='shield'&&src&&src.kind==='archer')d*=.5;
  e.hp-=d;e.flash=.1;floatText(e.x,e.y-e.r-12,Math.round(d),d>=30?'#ffd86b':'#fff',12+Math.min(12,d/5));
- if(e.hp<=0){e.dead=true;B.kills++;B.sup=Math.min(300,B.sup+3);burst(e.x,e.y,'#ff8a5a',12);puff(e.x,e.y+8,5);ring(e.x,e.y,e.r*2.4,'255,255,255');sfx(120,.1,'sawtooth',.03);}
+ if(e.hp<=0){e.dead=true;B.kills++;B.sup=Math.min(300,B.sup+6);burst(e.x,e.y,'#ff8a5a',12);puff(e.x,e.y+8,5);ring(e.x,e.y,e.r*2.4,'255,255,255');sfx(120,.1,'sawtooth',.03);}
 }
 function elemHit(p){const E=ELEM[p.elem],t=p.tgt;burst(p.lx,p.ly,E.col,12);ring(p.lx,p.ly,p.elem==='fire'?45:26,E.rgb);
  if(p.elem==='lightning'){let c=null,bd=110;for(const e of B.enemies)if(!e.dead&&e!==t){const d=Math.hypot(e.x-t.x,e.y-t.y);if(d<bd){bd=d;c=e;}}
@@ -565,11 +565,11 @@ function elemHit(p){const E=ELEM[p.elem],t=p.tgt;burst(p.lx,p.ly,E.col,12);ring(
  else{t.dot=3;t.dotD=p.dmg*.25;puff(p.lx,p.ly,3);}
 }
 function update(dt){
- B.t+=dt;B.sup=Math.min(300,B.sup+9*dt);B.shake=Math.max(0,B.shake-dt);B.hurt=Math.max(0,B.hurt-dt);
+ B.t+=dt;B.shake=Math.max(0,B.shake-dt);B.hurt=Math.max(0,B.hurt-dt);
  if(B.toastT>0)B.toastT-=dt;
  if(B.phase==='banner'){B.bt-=dt;if(B.bt<=0){B.phase='spawn';B.queue=genWave(B.wave);B.st=0;}}
  else if(B.phase==='spawn'){B.st-=dt;if(B.st<=0&&B.queue.length){spawnGroup();B.st=Math.max(.5,1.6-B.wave*.05);}if(!B.queue.length)B.phase='clear';}
- else if(B.phase==='clear'&&!B.enemies.length){B.wave++;B.phase='banner';B.bt=2.2;B.sup=Math.min(300,B.sup+30);}
+ else if(B.phase==='clear'&&!B.enemies.length){B.wave++;B.phase='banner';B.bt=2.2;}
  for(const e of B.enemies){
   e.flash=Math.max(0,e.flash-dt);e.atk=Math.max(0,e.atk-dt);e.moving=false;e.blocked=false;
   if(e.slow>0)e.slow-=dt;
