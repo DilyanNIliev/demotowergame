@@ -121,7 +121,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=39; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=40; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -679,6 +679,16 @@ function update(dt){
   if(u.kv==='white'){u.ht=(u.ht||0)+dt;const tick=u.ht>=1;if(tick)u.ht-=1;for(const o of B.units)if(!o.hero&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+dt);if(tick)floatText(o.x+10,o.y-30,'+1','#7dff9a',11);}
    if(B.wall<B.wallMax){B.wall=Math.min(B.wallMax,B.wall+dt);if(tick)floatText(W/2,WALL_Y-24,'+1','#7dff9a',11);}}
   if(u.kind==='knight'&&!u.hero){ // рицарите излизат сами срещу наближаващ враг и се връщат на мястото си
+   /* Рицарят сам отива на свободно поле, ако враг наближава пътека без защитник (дори към задната линия); после се връща */
+   u.rt=(u.rt||0)-dt;
+   if(u.rt<=0){u.rt=.35;if(!u.base)u.base={col:u.col,row:u.row};
+    const taken=(c,r)=>B.units.some(o=>o!==u&&!o.hero&&o.col===c&&o.row===r);
+    const covered=c=>B.units.some(o=>o!==u&&!o.hero&&(o.lane!==undefined?o.lane:o.col)===c);
+    const appr=c=>B.enemies.some(e=>!e.dead&&e.col===c&&e.y>=150);
+    let goal=null,gd=1e9;
+    if(!appr(u.col)||covered(u.col)){for(let c=0;c<COLS;c++){if(c===u.col||covered(c)||!appr(c))continue;const r=!taken(c,0)?0:!taken(c,1)?1:-1;if(r<0)continue;const d=Math.abs(c-u.col);if(d<gd){gd=d;goal=[c,r];}}}
+    if(!goal&&u.base&&(u.base.col!==u.col||u.base.row!==u.row)&&!appr(u.col)&&!taken(u.base.col,u.base.row))goal=[u.base.col,u.base.row];
+    if(goal){u.col=goal[0];u.row=goal[1];const cc=cell(u.col,u.row);u.hx=cc.x;u.hy=cc.y;u.lane=u.col;}}
    let tg=null,bd=1e9;
    for(const e of B.enemies){if(e.dead||e.y<300||Math.abs(e.col-u.col)>1)continue;const d0=-e.y+(e.col===u.col?1000:0)*-1;if(d0<bd){bd=d0;tg=e;}}
    const gx=tg?Math.max(u.hx-24,Math.min(u.hx+24,tg.x)):u.hx,gy=u.hy; // само в рамките на своето квадратче
