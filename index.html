@@ -63,90 +63,36 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg';}return IMG[k];}
+const ASSET_V=15; // увеличавай при смяна на картинките, за да не се държи старият кеш
+function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
    Листове се режат с: python3 tools/slice_sheet.py */
-const SPR_KEYS=['base','lightning','fire','ice','poison'],SPR_FR=['f1','f2','f3','f4','arrow'];
-const FWD=['n1','n2','n5'];const SPRI={};for(const k of SPR_KEYS)for(const f of FWD){const i=new Image();i.src=`assets/sprite_${k}_${f}.png`;SPRI[k+'_'+f]=i;}
-for(const k of SPR_KEYS)for(const f of SPR_FR){const i=new Image();i.src=`assets/sprite_${k}_${f}.png`;SPRI[k+'_'+f]=i;}
-const SPRP={'n1':[.49,.4],'n2':[.49,.43],'n5':[.47,.46],"base_f1":[0.442,0.389],"base_f2":[0.408,0.398],"base_f3":[0.314,0.478],"base_f4":[0.33,0.482],"lightning_f1":[0.446,0.367],"lightning_f2":[0.383,0.382],"lightning_f3":[0.32,0.484],"lightning_f4":[0.299,0.483],"fire_f1":[0.46,0.363],"fire_f2":[0.409,0.381],"fire_f3":[0.319,0.477],"fire_f4":[0.346,0.48],"ice_f1":[0.457,0.361],"ice_f2":[0.411,0.376],"ice_f3":[0.325,0.475],"ice_f4":[0.343,0.477],"poison_f1":[0.442,0.389],"poison_f2":[0.408,0.398],"poison_f3":[0.314,0.478],"poison_f4":[0.33,0.482]};
-/* Скелет на стрелеца в профил (кадри f3/f4), координати в пиксели на кадъра. Виж docs/archer_rig.png.
-   sS/sE/sH = рамо, лакът, ръка на теглещата ръка; bS/bE/bH = на ръката с лъка. anchors = точки, които не се мърдат. */
-const RIG={sS:[40,72],sE:[8,82],sH:[82,78],sF:[45,82],bE:[140,76],
- anchors:[[50,40],[70,30],[95,40],[75,55],[88,62],[100,66],[70,62],[60,95],[95,95],[80,115],[70,135],[110,135],[45,145],[125,148],[125,66],[143,6],[157,150],[190,42],[198,100],[172,22],[176,130],[195,80],[215,78],[160,78],[175,79],[165,60],[30,58],[12,50],[100,85]]};
-// отмествания (в px) по фаза: зареждане d (0 = стрелата току-що е поставена, 1 = напълно опънат лък) и отскок след пускане r (0 → 1)
-function rigDraw(d){const u=1-d;return {H:[34*u,3*u],E:[24*u,10*u],S:[6*u,2*u]};}
-function rigRelease(r){return {H:[-9+43*r,-2+5*r],E:[-7+31*r,-6+16*r],S:[-3+9*r,-1+3*r]};}
-const BAKE={},NDRAW=6,NREL=4,PAD=26;
-function warpTri(g,img,s0,s1,s2,t0,t1,t2){
- const det=(s1[0]-s0[0])*(s2[1]-s0[1])-(s2[0]-s0[0])*(s1[1]-s0[1]);if(Math.abs(det)<1e-6)return;
- const a=((t1[0]-t0[0])*(s2[1]-s0[1])-(t2[0]-t0[0])*(s1[1]-s0[1]))/det,b=((t1[1]-t0[1])*(s2[1]-s0[1])-(t2[1]-t0[1])*(s1[1]-s0[1]))/det;
- const c=((t2[0]-t0[0])*(s1[0]-s0[0])-(t1[0]-t0[0])*(s2[0]-s0[0]))/det,d=((t2[1]-t0[1])*(s1[0]-s0[0])-(t1[1]-t0[1])*(s2[0]-s0[0]))/det;
- const e=t0[0]-a*s0[0]-c*s0[1],f=t0[1]-b*s0[0]-d*s0[1];
- const cx=(t0[0]+t1[0]+t2[0])/3,cy=(t0[1]+t1[1]+t2[1])/3,ex=p=>[p[0]+Math.sign(p[0]-cx)*.8+PAD,p[1]+Math.sign(p[1]-cy)*.8+PAD];
- g.save();g.setTransform(1,0,0,1,0,0);const q=[ex(t0),ex(t1),ex(t2)];g.beginPath();g.moveTo(q[0][0],q[0][1]);g.lineTo(q[1][0],q[1][1]);g.lineTo(q[2][0],q[2][1]);g.closePath();g.clip();
- g.setTransform(a,b,c,d,e+PAD,f+PAD);g.drawImage(img,0,0);g.restore();}
-function bakePose(img,CW,CH,ctrl){
- const cvs=document.createElement('canvas');cvs.width=CW+2*PAD;cvs.height=CH+2*PAD;const g=cvs.getContext('2d');
- const NX=14,NY=10,V=[];
- for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const x=i*CW/NX,y=j*CH/NY;let sw=0,sx=0,sy=0;
-  for(const c of ctrl){const d2=(x-c[0])**2+(y-c[1])**2,wt=1/(Math.pow(d2,1.25)+30);sw+=wt;sx+=wt*c[2];sy+=wt*c[3];}V.push([x,y,x+sx/sw,y+sy/sw]);}
- const P=(i,j)=>{const v=V[j*(NX+1)+i];return [[v[0],v[1]],[v[2],v[3]]];};
- for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=P(i,j),b=P(i+1,j),c=P(i,j+1),d=P(i+1,j+1);
-  warpTri(g,img,a[0],b[0],c[0],a[1],b[1],c[1]);warpTri(g,img,b[0],d[0],c[0],b[1],d[1],c[1]);}
- return cvs;}
-// профил: тегли ръката (опъване d, отскок r)
-function sideCtrl(off){const c=RIG.anchors.map(p=>[p[0],p[1],0,0]);
- c.push([RIG.sH[0],RIG.sH[1],off.H[0],off.H[1]],[RIG.sE[0],RIG.sE[1],off.E[0],off.E[1]],[RIG.sS[0],RIG.sS[1],off.S[0],off.S[1]],[RIG.sF[0],RIG.sF[1],(off.H[0]+off.E[0])/2,(off.H[1]+off.E[1])/2]);return c;}
-/* Посягане към колчана и вземане на стрела (изглед отгоре).
-   Кадър 1 (празна ръка) → ръката отива към колчана; кадър 2 (със стрела) → стрелата се връща към лъка. Точки: docs/archer_rig.png */
-const RIG1={H:[12,112],E:[20,85],S:[35,60],F:[15,98],anchors:[[75,45],[55,30],[95,30],[75,70],[60,60],[90,60],[75,95],[60,110],[95,100],[70,130],[110,135],[40,135],[130,85],[143,112],[150,60],[160,25],[120,20],[135,5],[120,40],[100,60],[115,60],[160,150],[140,165]]};
-const RIG2={H:[48,118],E:[18,82],S:[38,52],F:[30,100],AT:[95,145],AF:[12,92],anchors:[[78,40],[55,25],[100,25],[78,65],[60,60],[95,60],[80,90],[60,100],[100,95],[85,115],[115,135],[60,140],[150,90],[170,108],[160,60],[185,30],[120,60],[125,15],[135,5],[110,25],[140,160],[120,150]]};
-const REACH={H:[40,-50],E:[20,-28],S:[3,-3]};
-function reachCtrl(R,off,extra){const c=R.anchors.map(p=>[p[0],p[1],0,0]);
- c.push([R.H[0],R.H[1],off.H[0],off.H[1]],[R.E[0],R.E[1],off.E[0],off.E[1]],[R.S[0],R.S[1],off.S[0],off.S[1]],[R.F[0],R.F[1],(off.H[0]+off.E[0])/2,(off.H[1]+off.E[1])/2]);
- if(extra)for(const p of extra)c.push([p[0],p[1],off.H[0]*(p[2]||1),off.H[1]*(p[2]||1)]);return c;}
-const NR=5;
-function scaleOff(o,u){return {H:[o.H[0]*u,o.H[1]*u],E:[o.E[0]*u,o.E[1]*u],S:[o.S[0]*u,o.S[1]*u]};}
-function bakeSide(k){
- const i1=SPRI[k+'_f1'],i2=SPRI[k+'_f2'],i3=SPRI[k+'_f3'],i4=SPRI[k+'_f4'],CW=Math.max(i3.naturalWidth,i4.naturalWidth),CH=Math.max(i3.naturalHeight,i4.naturalHeight),B={draw:[],rel:[],r1:[],r2:[]};
- for(let i=0;i<=NDRAW;i++)B.draw.push(bakePose(i3,CW,CH,sideCtrl(rigDraw(i/NDRAW))));
- for(let j=0;j<=NREL;j++){const r=j/NREL;B.rel.push(bakePose(r<.5?i4:i3,CW,CH,sideCtrl(rigRelease(r))));}
- for(let i=0;i<=NR;i++){const u=i/NR;
-  B.r1.push(bakePose(i1,i1.naturalWidth,i1.naturalHeight,reachCtrl(RIG1,scaleOff(REACH,u))));
-  B.r2.push(bakePose(i2,i2.naturalWidth,i2.naturalHeight,reachCtrl(RIG2,scaleOff({H:[REACH.H[0]*.4,REACH.H[1]*1.3],E:[REACH.E[0]*1.1,REACH.E[1]*1.05],S:REACH.S},1-u),[[RIG2.AT[0],RIG2.AT[1],1],[RIG2.AF[0],RIG2.AF[1],.9]])));}
- B.px=SPRP[k+'_f3'][0]*i3.naturalWidth+PAD;B.py=SPRP[k+'_f3'][1]*i3.naturalHeight+PAD;
- B.p1=[SPRP[k+'_f1'][0]*i1.naturalWidth+PAD,SPRP[k+'_f1'][1]*i1.naturalHeight+PAD];B.p2=[SPRP[k+'_f2'][0]*i2.naturalWidth+PAD,SPRP[k+'_f2'][1]*i2.naturalHeight+PAD];
- BAKE[k]=B;return B;}
+const SPR_KEYS=['base','lightning','fire','ice','poison'],SPR_FR=['f1','f2','f3','f4','f5','f6','arrow'];
+/* f1 покой (отгоре) · f2 вдига лъка · f3 слага стрела · f4 опъната тетива · f5 пуска · f6 отскок отгоре · arrow стрела */
+const SPRI={};for(const k of SPR_KEYS)for(const f of SPR_FR){const i=new Image();i.src=`assets/sprite_${k}_${f}.png?v=${ASSET_V}`;SPRI[k+'_'+f]=i;}
+const SPRP={"lightning_f1": [0.493, 0.482], "lightning_f2": [0.492, 0.446], "lightning_f3": [0.258, 0.479], "lightning_f4": [0.25, 0.485], "lightning_f5": [0.248, 0.497], "lightning_f6": [0.47, 0.472], "fire_f1": [0.478, 0.455], "fire_f2": [0.491, 0.444], "fire_f3": [0.251, 0.497], "fire_f4": [0.254, 0.506], "fire_f5": [0.238, 0.512], "fire_f6": [0.46, 0.48], "ice_f1": [0.485, 0.449], "ice_f2": [0.493, 0.442], "ice_f3": [0.253, 0.497], "ice_f4": [0.253, 0.502], "ice_f5": [0.256, 0.507], "ice_f6": [0.46, 0.474], "poison_f1": [0.489, 0.445], "poison_f2": [0.504, 0.44], "poison_f3": [0.249, 0.515], "poison_f4": [0.241, 0.51], "poison_f5": [0.247, 0.492], "poison_f6": [0.475, 0.465], "base_f1": [0.497, 0.438], "base_f2": [0.479, 0.442], "base_f3": [0.252, 0.5], "base_f4": [0.25, 0.5], "base_f5": [0.245, 0.494], "base_f6": [0.472, 0.441]};
 const sprKey=(kind,ci)=>kind==='archer'?(ci>=0?(CMDS[ci].el||'base'):'base'):null;
-const sprOK=k=>SPR_FR.slice(0,4).concat(['n1','n5']).every(f=>{const i=SPRI[k+'_'+f];return i.complete&&i.naturalWidth;});
+const sprOK=k=>SPR_FR.every(f=>{const i=SPRI[k+'_'+f];return i.complete&&i.naturalWidth;});
+/* Три посоки: напред (изглед отгоре), ляво и дясно (профил). Покой = напред. */
 function drawArcherSprite(k,x,y,s,flash,t,u,aim,atk,c){
  if(!sprOK(k))return false;
- let al=-Math.PI/2;if(u&&u.tx!==undefined&&aim>.05)al=Math.max(-2.9,Math.min(-.25,Math.atan2(u.ty-y,u.tx-x)));
- let fa=al;
- if(u&&u.tx!==undefined){if(u.fa===undefined)u.fa=al;else{let d=al-u.fa;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;u.fa+=d*.3;}fa=u.fa;}
-// 3 позиции: ляво / напред / дясно (+ начална позиция напред)
  let dir=0;if(u&&u.tx!==undefined&&aim>.05){const an=Math.atan2(u.tx-x,y-u.ty);dir=an<-.3?-1:an>.3?1:0;}
- const a=Math.min(1,atk/.25),side_=aim>=.65,frame=aim<.2?'n1':side_?'f3':'f2';
- let im=SPRI[k+'_'+frame],pv=SPRP[k+'_'+frame]||SPRP[frame],top=frame==='n1'||frame==='f2';
- if(side_){const B=BAKE[k]||bakeSide(k);
-  const c0=Math.min(.5,.25*((u&&u.rate)||1)),q=Math.max(0,Math.min(1,(c-c0)/(1-c0)));
-  const nf=n=>SPRI[k+'_'+n],fw=dir===0&&nf('n1').naturalWidth&&nf('n2').naturalWidth&&nf('n5').naturalWidth;
-  if(fw&&atk>0){const n=a>.5?'n1':'n5';im=nf(n);pv=SPRP[n];top=true;}
-  else if(fw){im=nf('n1');pv=SPRP.n1;top=true;}
-  else if(atk>0){im=B.rel[Math.min(NREL,Math.round((1-a)*NREL))];pv=[B.px/im.width,B.py/im.height];top=false;}
-  else{im=B.draw[Math.min(NDRAW,Math.round(Math.max(0,q-.3)/.7*NDRAW))];pv=[B.px/im.width,B.py/im.height];top=false;}}
- const ks=.34,w=im.width||im.naturalWidth,h=im.height||im.naturalHeight,br=1+Math.sin(t*2.4+x*.05)*.012;
- let side=dir<0?-1:1,tilt=dir===0?-.5:-.12;
- const rot=dir*.62;
+ const q=Math.max(0,Math.min(1,c)),shot=atk>0;
+ let f;
+ if(aim<.2)f='f1';
+ else if(dir===0)f=shot?'f6':q>.55?'f2':'f1';
+ else f=shot?'f5':q>.55?'f4':'f3';
+ const top=dir===0||aim<.2,im=SPRI[k+'_'+f],pv=SPRP[k+'_'+f];
+ const ks=.34,w=im.naturalWidth,h=im.naturalHeight,br=1+Math.sin(t*2.4+x*.05)*.012,a=Math.min(1,atk/.25);
  ctx.save();ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+17*s,25*s,9*s,0,0,TAU);ctx.fill();
- ctx.translate(x-Math.cos(fa)*a*5*s,y+4*s-Math.sin(fa)*a*5*s);if(top)ctx.rotate(rot);else{ctx.scale(side,1);ctx.rotate(tilt);}ctx.scale(br,br);
- ctx.scale(ks*s,ks*s);ctx.drawImage(im,-pv[0]*w,-pv[1]*h);
+ ctx.translate(x,y+4*s+a*3*s);
+ if(!top){ctx.scale(dir<0?-1:1,1);ctx.rotate(-.12);}
+ ctx.scale(br,br);ctx.scale(ks*s,ks*s);ctx.drawImage(im,-pv[0]*w,-pv[1]*h);
  if(flash>0){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55;ctx.drawImage(im,-pv[0]*w,-pv[1]*h);}
  ctx.restore();return true;}
 const artKey=(kind,ci)=>ci>=0?(CMDS[ci].el||null):(kind==='archer'?'base':null);
-const portrait=k=>k?`<img src="assets/archer_${k}.jpg" style="width:3.4em;height:4.6em;object-fit:cover;object-position:50% 14%;border-radius:.6em;border:.1em solid rgba(255,255,255,.3);flex:none">`:'';
+const portrait=k=>k?`<img src="assets/archer_${k}.jpg?v=${ASSET_V}" style="width:3.4em;height:4.6em;object-fit:cover;object-position:50% 14%;border-radius:.6em;border:.1em solid rgba(255,255,255,.3);flex:none">`:'';
 const CMD_PRICE=[0,1500,3000,5000,8000,12000,17000,24000,32000,45000];
 const cmdUnlock=i=>i<=1?10:10+2*(i-1);
 const cmdMult=i=>2+0.6*i;
@@ -168,6 +114,7 @@ const EN={
  brute:{hp:150,dmg:24,sp:24,r:24,ai:1.3,w:'Орк'},
  boss:{hp:900,dmg:45,sp:20,r:34,ai:1.5,w:'Боен вожд'}
 };
+const GOLD={grunt:2,scout:3,shield:3,brute:4,boss:5},LAST_WAVE=10;
 const need=l=>60+45*l;
 /* подобрения на бойните единици: отключват се от ниво 5, засега за рицари и стрелци */
 const UPG_LVL=[5,8,11,14,17],UPG_COST=[300,800,1800,4000,9000],UPGRADABLE={archer:1,knight:1};
@@ -524,19 +471,20 @@ function startBattle(){
  B.wall=B.wallMax;
 }
 function genWave(w){
- const q=[],n=4+Math.floor(w*1.8);
+ const q=[],n=5+Math.floor(w*2);
  for(let i=0;i<n;i++){
-  const p=['grunt'];if(w>=2)p.push('scout','grunt');if(w>=3)p.push('shield');if(w>=4)p.push('brute');
+  const p=['grunt','grunt'];if(w>=2)p.push('scout','scout');if(w>=3)p.push('shield','shield');if(w>=3)p.push('brute');if(w>=6)p.push('brute','shield');
   q.push(p[Math.floor(Math.random()*p.length)]);}
- if(w%5===0)q.push('boss');
+ for(let i=0;i<Math.floor(w/3);i++)q.splice(Math.floor(q.length*(.4+.2*i)),0,'brute');
+ if(w===5)q.push('boss');if(w===8)q.push('boss','boss');if(w===10)q.push('boss','boss','boss');
  return q;
 }
 function spawnGroup(){
  const t=B.queue.shift(),col=Math.floor(Math.random()*COLS);
  const cnt=(t==='grunt'||t==='scout')?1+Math.floor(Math.random()*3):1,ws=B.wave-1;
  for(let i=0;i<cnt;i++){
-  const d=EN[t],hp=d.hp*(1+.09*ws);
-  B.enemies.push({type:t,col,x:GX+col*GAP+CS/2+(i-(cnt-1)/2)*22+(Math.random()-.5)*8,y:-20-i*16,hp,maxhp:hp,dmg:d.dmg*(1+.03*ws),sp:d.sp,r:d.r,ai:d.ai,cd:d.ai*.6,flash:0,atk:0,ph:Math.random()*6});
+  const d=EN[t],hp=d.hp*(1+.14*ws+.01*ws*ws);
+  B.enemies.push({type:t,col,x:GX+col*GAP+CS/2+(i-(cnt-1)/2)*22+(Math.random()-.5)*8,y:-20-i*16,hp,maxhp:hp,dmg:d.dmg*(1+.06*ws),sp:d.sp,r:d.r,ai:d.ai,cd:d.ai*.6,flash:0,atk:0,ph:Math.random()*6});
   if(i>0&&B.queue[0]===t)B.queue.shift();
  }
 }
@@ -553,7 +501,7 @@ function dmgEnemy(e,d,src){
  if(e.dead)return;
  if(e.type==='shield'&&src&&src.kind==='archer')d*=.5;
  e.hp-=d;e.flash=.1;floatText(e.x,e.y-e.r-12,Math.round(d),d>=30?'#ffd86b':'#fff',12+Math.min(12,d/5));
- if(e.hp<=0){e.dead=true;B.kills++;B.sup=Math.min(300,B.sup+6);burst(e.x,e.y,'#ff8a5a',12);puff(e.x,e.y+8,5);ring(e.x,e.y,e.r*2.4,'255,255,255');sfx(120,.1,'sawtooth',.03);}
+ if(e.hp<=0){e.dead=true;B.kills++;B.sup=Math.min(300,B.sup+(GOLD[e.type]||2));floatText(e.x+14,e.y-e.r-24,'+'+(GOLD[e.type]||2),'#ffd86b',13);burst(e.x,e.y,'#ff8a5a',12);puff(e.x,e.y+8,5);ring(e.x,e.y,e.r*2.4,'255,255,255');sfx(120,.1,'sawtooth',.03);}
 }
 function elemHit(p){const E=ELEM[p.elem],t=p.tgt;burst(p.lx,p.ly,E.col,12);ring(p.lx,p.ly,p.elem==='fire'?45:26,E.rgb);
  if(p.elem==='lightning'){let c=null,bd=110;for(const e of B.enemies)if(!e.dead&&e!==t){const d=Math.hypot(e.x-t.x,e.y-t.y);if(d<bd){bd=d;c=e;}}
@@ -566,8 +514,8 @@ function update(dt){
  B.t+=dt;B.shake=Math.max(0,B.shake-dt);B.hurt=Math.max(0,B.hurt-dt);
  if(B.toastT>0)B.toastT-=dt;
  if(B.phase==='banner'){B.bt-=dt;if(B.bt<=0){B.phase='spawn';B.queue=genWave(B.wave);B.st=0;}}
- else if(B.phase==='spawn'){B.st-=dt;if(B.st<=0&&B.queue.length){spawnGroup();B.st=Math.max(.5,1.6-B.wave*.05);}if(!B.queue.length)B.phase='clear';}
- else if(B.phase==='clear'&&!B.enemies.length){B.wave++;B.phase='banner';B.bt=2.2;}
+ else if(B.phase==='spawn'){B.st-=dt;if(B.st<=0&&B.queue.length){spawnGroup();B.st=Math.max(.35,1.3-B.wave*.07);}if(!B.queue.length)B.phase='clear';}
+ else if(B.phase==='clear'&&!B.enemies.length){if(B.wave>=LAST_WAVE){endBattle(true);return;}B.wave++;B.phase='banner';B.bt=2.2;}
  for(const e of B.enemies){
   e.flash=Math.max(0,e.flash-dt);e.atk=Math.max(0,e.atk-dt);e.moving=false;e.blocked=false;
   if(e.slow>0)e.slow-=dt;
@@ -706,7 +654,7 @@ function drawBattle(){
 }
 function drawHUD(){
  pill(12,12,130,34);ctx.fillStyle=lg(0,14,0,44,'#ffe27a','#e08a1f');ctx.beginPath();ctx.moveTo(24,20);ctx.lineTo(24,38);ctx.lineTo(40,29);ctx.closePath();ctx.fill();
- txt('Вълна '+B.wave,48,30,18,'#ffe9a6');
+ txt('Вълна '+B.wave+'/'+LAST_WAVE,48,30,18,'#ffe9a6');
  pill(12,54,208,26);ctx.save();rr(14,56,204,22,11);ctx.clip();ctx.fillStyle=lg(0,56,0,78,'#ffe48a','#e59a1f');ctx.fillRect(14,56,204*B.sup/300,22);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(14,56,204*B.sup/300,8);ctx.restore();
  coin(30,67,8,true);txt(String(Math.floor(B.sup)),46,67,14,'#fff');
  pill(12,88,100,24);txt('☠',24,100,14,'#ffb0a0');txt(String(B.kills),44,100,14,'#fff');
@@ -749,10 +697,10 @@ function drawMenu(){
 function draw(){if(B)drawBattle();else drawMenu();}
 
 /* ============ КРАЙ НА БИТКА ============ */
-function endBattle(){
- if(!B||B.over)return;B.over=true;
+function endBattle(win){
+ if(!B||B.over)return;B.over=true;win=win===true;
  const gb=S.sel>=0&&S.owned.includes(S.sel)?cmdBonus(S.sel).gold:0;
- const gold=Math.round((B.wave*25+B.kills*3)*(1+.08*S.lvl)*(1+gb)),ruby=Math.round(gold*.8),dia=Math.round(gold*.2);
+ const gold=Math.round((B.wave*25+B.kills*3)*(win?1.6:1)*(1+.08*S.lvl)*(1+gb)),ruby=Math.round(gold*.8),dia=Math.round(gold*.2);
  const xp=B.wave*12+B.kills*2;
  const msgs=[],oldLvl=S.lvl;
  S.cr+=gold;S.ruby+=ruby;S.dia+=dia;S.xp+=xp;S.battles++;S.best=Math.max(S.best,B.wave);
@@ -764,11 +712,11 @@ function endBattle(){
   ITEM_UNLOCK.forEach((l,t)=>{if(l===S.lvl&&t>0)msgs.push('Нови предмети: '+ADJ[t][0]+' ниво на екипировката!');});
   if(S.lvl===10||S.lvl===20)msgs.push('Войниците се издигат в ранг: '+tierName(S.lvl)+'!');}
  save();
- setTimeout(()=>showResult({gold,ruby,dia,xp,msgs,wave:B.wave,kills:B.kills}),700);
+ setTimeout(()=>showResult({win,gold,ruby,dia,xp,msgs,wave:B.wave,kills:B.kills}),700);
 }
 function showResult(r){
  scr.style.display='block';scr.className='';
- scr.innerHTML=`<h2>Край на битката</h2>
+ scr.innerHTML=`<h2>${r.win?'Победа! Нивото е преминато':'Край на битката'}</h2>
  <div class="card"><div class="row"><span>Достигната вълна</span><b>${r.wave}</b></div>
  <div class="row"><span>Убити врагове</span><b>${r.kills}</b></div>
  <div class="row"><span>Кристали</span><b class="cr">+${r.gold} ◆</b></div>
