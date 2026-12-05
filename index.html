@@ -120,7 +120,7 @@ function bakeSide(k){
  B.p1=[SPRP[k+'_f1'][0]*i1.naturalWidth+PAD,SPRP[k+'_f1'][1]*i1.naturalHeight+PAD];B.p2=[SPRP[k+'_f2'][0]*i2.naturalWidth+PAD,SPRP[k+'_f2'][1]*i2.naturalHeight+PAD];
  BAKE[k]=B;return B;}
 const sprKey=(kind,ci)=>kind==='archer'?(ci>=0?(CMDS[ci].el||'base'):'base'):null;
-const sprOK=k=>SPR_FR.slice(0,4).every(f=>{const i=SPRI[k+'_'+f];return i.complete&&i.naturalWidth;});
+const sprOK=k=>SPR_FR.slice(0,4).concat(['n1','n5']).every(f=>{const i=SPRI[k+'_'+f];return i.complete&&i.naturalWidth;});
 function drawArcherSprite(k,x,y,s,flash,t,u,aim,atk,c){
  if(!sprOK(k))return false;
  let al=-Math.PI/2;if(u&&u.tx!==undefined&&aim>.05)al=Math.max(-2.9,Math.min(-.25,Math.atan2(u.ty-y,u.tx-x)));
@@ -128,13 +128,13 @@ function drawArcherSprite(k,x,y,s,flash,t,u,aim,atk,c){
  if(u&&u.tx!==undefined){if(u.fa===undefined)u.fa=al;else{let d=al-u.fa;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;u.fa+=d*.3;}fa=u.fa;}
 // 3 позиции: ляво / напред / дясно (+ начална позиция напред)
  let dir=0;if(u&&u.tx!==undefined&&aim>.05){const an=Math.atan2(u.tx-x,y-u.ty);dir=an<-.3?-1:an>.3?1:0;}
- const a=Math.min(1,atk/.25),side_=aim>=.65,frame=aim<.2?'f1':side_?'f3':'f2';
- let im=SPRI[k+'_'+frame],pv=SPRP[k+'_'+frame],top=frame==='f1'||frame==='f2';
+ const a=Math.min(1,atk/.25),side_=aim>=.65,frame=aim<.2?'n1':side_?'f3':'f2';
+ let im=SPRI[k+'_'+frame],pv=SPRP[k+'_'+frame]||SPRP[frame],top=frame==='n1'||frame==='f2';
  if(side_){const B=BAKE[k]||bakeSide(k);
   const c0=Math.min(.5,.25*((u&&u.rate)||1)),q=Math.max(0,Math.min(1,(c-c0)/(1-c0)));
   const nf=n=>SPRI[k+'_'+n],fw=dir===0&&nf('n1').naturalWidth&&nf('n2').naturalWidth&&nf('n5').naturalWidth;
   if(fw&&atk>0){const n=a>.5?'n1':'n5';im=nf(n);pv=SPRP[n];top=true;}
-  else if(fw&&q>=.52){const n=q<.85?'n1':'n2';im=nf(n);pv=SPRP[n];top=true;}
+  else if(fw&&q>=.52){im=nf('n1');pv=SPRP.n1;top=true;}
   else if(atk>0){im=B.rel[Math.min(NREL,Math.round((1-a)*NREL))];pv=[B.px/im.width,B.py/im.height];top=false;}
   else if(q<.28){im=B.r1[Math.min(NR,Math.round(q/.28*NR))];pv=[B.p1[0]/im.width,B.p1[1]/im.height];top=true;}
   else if(q<.52){im=B.r2[Math.min(NR,Math.round((q-.28)/.24*NR))];pv=[B.p2[0]/im.width,B.p2[1]/im.height];top=true;}
