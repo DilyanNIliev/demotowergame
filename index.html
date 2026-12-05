@@ -121,7 +121,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=46; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=47; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -918,7 +918,7 @@ function addXp(x,msgs){
  while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;msgs.push('Ниво '+S.lvl+'! Отключват се нови неща.');
    for(const [k,u] of Object.entries(UNITS))if(u.unlock===S.lvl)msgs.push('Нов войник: '+u.name+'!');
    if(S.lvl===5)msgs.push('Отключени са подобрения за Рицари и Стрелци (меню Армия)!');
-   if(S.lvl===10){msgs.push('Героите вече се продават в „Герои“ — първите струват '+CMD_PRICE[0]+' диаманта (печелят се по малко след всяка битка).');}
+   if(S.lvl===10){msgs.push('Героите вече се продават в „Герои“ — първите струват '+CMD_PRICE[0]+' диаманта (диамантите се печелят бавно — до ниво 10 ще стигнат едва за първия).');}
    else CMDS.forEach((c,i)=>{if(i>1&&cmdUnlock(i)===S.lvl)msgs.push('Нов командир в магазина: '+c.n);});
    ITEM_UNLOCK.forEach((l,t)=>{if(l===S.lvl&&t>0)msgs.push('Нови предмети: '+ADJ[t][0]+' ниво на екипировката!');});
    if(S.lvl===10||S.lvl===20)msgs.push('Войниците се издигат в ранг: '+tierName(S.lvl)+'!');}
@@ -926,7 +926,7 @@ function addXp(x,msgs){
 function endBattle(win){
  if(!B||B.over)return;B.over=true;win=win===true;wake(false);
  const gb=heroSum('gold');
- const base=Math.round((B.wave*25+B.kills*3)*(win?1.6:1)*(1+.08*S.lvl)*(1+gb)),gold=Math.round(100*(1+gb)),dia=Math.max(3,Math.round(base*.02));
+ const base=Math.round((B.wave*25+B.kills*3)*(win?1.6:1)*(1+.08*S.lvl)*(1+gb)),gold=Math.round(100*(1+gb)),dia=Math.max(1,Math.round((B.xpGain||0)*.0585));
  const xp=B.xpGain||0,msgs=B.msgs||[];if(win){msgs.push('Ниво '+B.L+' преминато! Следва ниво '+(B.L+1)+'.');S.level=B.L+1;}
  if(hasTopItem()&&Math.random()<.1){const pool=IVARS.filter(k=>{const nt=ivNext(k);return nt<=4&&S.lvl>=ITEM_UNLOCK[nt];});
   if(pool.length){const k=pool[Math.floor(Math.random()*pool.length)],nt=ivNext(k);S.it[k]=nt;msgs.push('🎁 Трофей! Нов предмет: '+ivName(k,nt));}
