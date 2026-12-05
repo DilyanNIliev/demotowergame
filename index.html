@@ -105,7 +105,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=28; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=29; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -200,9 +200,18 @@ const THEMES=[
  {name:'Снежен проход',grass:['#b9d2e6','#d4e6f4','#eef6fc'],blot:['rgba(110,140,185,.28)','rgba(255,255,255,.35)'],blade:['rgba(255,255,255,.55)','rgba(110,140,185,.4)'],path:['#7a8499','#a9b3c6','#dde4ee'],trees:['#8fc8aa','#2f7a62','#134a3a'],flow:['#ffffff','#bfe4ff','#e8f6ff','#d6ecff']},
  {name:'Пустинен път',grass:['#b88a4c','#d3a868','#e3c286'],blot:['rgba(120,70,20,.24)','rgba(255,230,170,.28)'],blade:['rgba(255,230,170,.35)','rgba(120,70,20,.35)'],path:['#5a3e22','#86643e','#b8966a'],trees:['#b5c862','#6f8c30','#3a5a1a'],flow:['#ffb86b','#ff7a5a','#ffe08a','#fff0c0']},
  {name:'Пепелна земя',grass:['#241c20','#35282c','#463638'],blot:['rgba(0,0,0,.38)','rgba(255,90,40,.2)'],blade:['rgba(255,120,60,.32)','rgba(0,0,0,.45)'],path:['#241a1a','#4a3a38','#6e5852'],trees:['#8a5444','#4e2c28','#26120e'],flow:['#ff6a2a','#ffb03a','#ff4a1a','#ffd070']}];
-const FACS=[null,{skin:['#d8e6f2','#9fb4cc'],tunic:['#b8d4f6','#4e78bc','#26427c'],pants:'#2a3a56',hat:['#bcd8f0','#587aa8']},
- {skin:SK_TAN(),tunic:['#f6e6a8','#c9a24a','#7a5a18'],pants:'#5a3a1a',hat:['#e8cf8a','#9a7a34']},
- {skin:['#9a7c8c','#5a3e4e'],tunic:['#e8705e','#8a2040','#44101e'],pants:'#201018',hat:['#6a3a4a','#2a1018']}];
+/* Раси на враговете — сменят се с всяко ниво на кампанията */
+const RACES=[
+ {n:'Орки',skin:['#8fbf5a','#4f7a2a'],tunic:['#f58a7a','#c23a2c','#7a1a14'],pants:'#4a3a2a',hat:['#8a5a2a','#4a2e14'],eye:'#ff3a2a',tusks:1},
+ {n:'Немъртви',skin:['#cfd8c4','#7d8a78'],tunic:['#8a9a98','#3a4a4a','#1a2626'],pants:'#262e2e',hat:['#e8e8dc','#8a8a7a'],eye:'#7dff9a',aura:'120,255,160'},
+ {n:'Тролове',skin:['#9a8a7a','#5a4e44'],tunic:['#b08a5a','#7a5a34','#3e2a16'],pants:'#4a3a28',hat:['#7a6a5a','#3e342a'],eye:'#ffcc3a',sc:1.15,tusks:1},
+ {n:'Гущерове',skin:['#8ccf5a','#3f7a2a'],tunic:['#e0c060','#b08a28','#6a4a10'],pants:'#5a4a1a',hat:['#c8a848','#6a5018'],eye:'#ffe45a',tail:'#4f8a30'},
+ {n:'Драгънборни',skin:['#d0603c','#8a2a14'],tunic:['#c8c8d8','#7a7a90','#3a3a50'],pants:'#3a3a50',hat:['#9a9ab0','#4a4a62'],eye:'#ffc23a',horns:'#f0e0b0',tail:'#a8402a'},
+ {n:'Джуджета',skin:['#e8b890','#b27a50'],tunic:['#5a7ac8','#34509a','#1a2a60'],pants:'#3a2a1a',hat:['#c8ccd6','#6a7080'],eye:'#3a5a8a',sc:.86,beard:16,bc:'#c8641a'},
+ {n:'Гоблини',skin:['#a8d860','#5f9a2a'],tunic:['#8a6a3a','#5a4220','#2e200e'],pants:'#3a3a1a',hat:['#6a5a2a','#3a2e12'],eye:'#ffe030',sc:.82,ears:1},
+ {n:'Демони',skin:['#c83a3a','#7a1414'],tunic:['#4a3a4a','#241528','#0e0812'],pants:'#1a1020',hat:['#4a2a3a','#1a0a14'],eye:'#fff040',horns:'#2a1a1a',tail:'#8a1c1c',aura:'255,90,40'},
+ {n:'Тъмни елфи',skin:['#a89ad0','#5f5290'],tunic:['#5a4a8a','#2a1e52','#120c2c'],pants:'#1c1438',hat:['#4a3a7a','#1c1438'],eye:'#ff7ae0',ears:1},
+ {n:'Йети',skin:['#e8f4ff','#9ab8d8'],tunic:['#ffffff','#c8d6e6','#8a9ab0'],pants:'#8a9ab0',hat:['#dfe9f4','#8a9ab0'],eye:'#4aa8ff',sc:1.1,tusks:1}];
 function SK_TAN(){return ['#e8bd93','#b27a50'];}
 const BGC={};const getBG=t=>BGC[t]||(BGC[t]=buildBG(THEMES[t%4]));
 function buildBG(th){
@@ -466,7 +475,8 @@ function crown(knight,mage){ctx.save();ctx.translate(0,knight?-53:mage?-47:-50);
  ctx.beginPath();ctx.moveTo(-9,1);ctx.lineTo(-10,-9);ctx.lineTo(-4,-4);ctx.lineTo(0,-12);ctx.lineTo(4,-4);ctx.lineTo(10,-9);ctx.lineTo(9,1);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.fillStyle='#e8453a';ctx.beginPath();ctx.arc(0,-3,1.8,0,TAU);ctx.fill();ctx.restore();}
 function drawEnemy(e){
- const type=e.type,big=type==='brute'||type==='boss',s=Math.min(2,e.r/15)*(big?.97:1),atk=Math.min(1,(e.atk||0)/.25),ph=e.ph||0;
+ const type=e.type,big=type==='brute'||type==='boss',s0=Math.min(2,e.r/15)*(big?.97:1),atk=Math.min(1,(e.atk||0)/.25),ph=e.ph||0;
+ const R=(typeof B!=='undefined'&&B&&B.race!==undefined)?RACES[B.race]:null,s=s0*((R&&R.sc)||1);
  const c=e.blocked?1-Math.min(1,Math.max(0,e.cd/e.ai)):0;
  const P={
   grunt:{skin:SK.olive,tunic:['#f58a7a','#c23a2c','#7a1a14'],pants:'#4a3a2a',boot:'#2a1a10',hair:'#3a2414'},
@@ -474,9 +484,9 @@ function drawEnemy(e){
   shield:{skin:SK.olive,tunic:['#f58a7a','#b8342a','#6a1610'],pants:'#3a3a4a',boot:'#222',hair:'#2a1a10'},
   brute:{skin:SK.green,tunic:['#b07a46','#7a4a26','#3e2410'],pants:'#4a3220',boot:'#2a1a10',hair:'#1a1a1a'},
   boss:{skin:SK.dgreen,tunic:['#7a7a8a','#3a3a48','#14141c'],pants:'#22222c',boot:'#101018',hair:'#101010'}}[type];
- const F=(typeof B!=='undefined'&&B)?FACS[B.theme%4]:null;if(F&&type!=='boss'){P.skin=F.skin;if(type!=='brute')P.tunic=F.tunic;P.pants=F.pants;}
- const o={x:e.x,y:e.y,s,t:T,flash:e.flash,ph,moving:!!e.moving,mood:'angry',shout:e.blocked||atk>0,hairCol:P.hair,hairStyle:big?'none':'short',stubble:!big,eye:type==='boss'?'#ff2a2a':'#8a2a1a',look:[0,.8],
-  skin:P.skin,tunic:P.tunic,pants:P.pants,boot:P.boot,beard:big?{len:10,col:'#1a1410'}:null};
+ const F=R;if(R){P.skin=R.skin;if(!big)P.tunic=R.tunic;if(type!=='boss')P.pants=R.pants;}
+ const o={x:e.x,y:e.y,s,t:T,flash:e.flash,ph,moving:!!e.moving,mood:'angry',shout:e.blocked||atk>0,hairCol:P.hair,hairStyle:big?'none':'short',stubble:!big,eye:type==='boss'?'#ff2a2a':(R?R.eye:'#8a2a1a'),look:[0,.8],
+  skin:P.skin,tunic:P.tunic,pants:P.pants,boot:P.boot,beard:R&&R.beard?{len:R.beard,col:R.bc}:big?{len:10,col:'#1a1410'}:null};
  if(type==='boss')glow(e.x,e.y,90*s,'rgba(255,40,40,1)',.3+.1*Math.sin(T*5));
  const SH={L:[-11,-25],R:[11,-25]};
  const post=()=>{
@@ -511,7 +521,13 @@ function drawEnemy(e){
   }
   if(atk>0.4){ctx.strokeStyle=`rgba(255,255,255,${(atk-.4)*1.3})`;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.arc(8,-10,big?44:32,.4,2.7);ctx.stroke();}
  };
- person(o,null,post);
+ const pre=()=>{if(R&&R.tail){ctx.save();ctx.strokeStyle=R.tail;ctx.lineWidth=5;ctx.lineCap='round';const sw=Math.sin(T*4+ph)*5;ctx.beginPath();ctx.moveTo(0,4);ctx.quadraticCurveTo(-16+sw,16,-24+sw*1.4,6);ctx.stroke();ctx.strokeStyle=OUT;ctx.lineWidth=1;ctx.stroke();ctx.restore();}if(R&&R.aura)glow(0,-14,38,`rgba(${R.aura},1)`,.28+.1*Math.sin(T*5));};
+ const post2=()=>{post();if(!R)return;
+  if(R.horns){ctx.fillStyle=R.horns;ctx.strokeStyle=OUT;ctx.lineWidth=1.1;for(const sd of [-1,1]){ctx.beginPath();ctx.moveTo(sd*6,-51);ctx.quadraticCurveTo(sd*13,-58,sd*10,-68);ctx.quadraticCurveTo(sd*6,-58,sd*3,-52);ctx.closePath();ctx.fill();ctx.stroke();}}
+  if(R.ears){ctx.fillStyle=P.skin[0];ctx.strokeStyle=OUT;ctx.lineWidth=1.1;for(const sd of [-1,1]){ctx.beginPath();ctx.moveTo(sd*9,-44);ctx.lineTo(sd*(R.n==='Гоблини'?22:19),-50);ctx.lineTo(sd*9,-39);ctx.closePath();ctx.fill();ctx.stroke();}}
+  if(R.tusks){ctx.fillStyle='#f4f0dc';ctx.strokeStyle=OUT;ctx.lineWidth=.9;for(const sd of [-1,1]){ctx.beginPath();ctx.moveTo(sd*3.2,-36);ctx.lineTo(sd*4.6,-43);ctx.lineTo(sd*5.6,-36);ctx.closePath();ctx.fill();ctx.stroke();}}
+ };
+ person(o,pre,post2);
 if(e.slow>0){glow(e.x,e.y-10*s,40*s,'rgba(120,220,255,1)',.45);}
  if(e.dot>0){for(let i=0;i<3;i++)glow(e.x+Math.sin(T*3+i*2)*12*s,e.y-20*s-((T*30+i*12)%30)*s,7,`rgba(${e.dotRgb||'110,255,70'},1)`,.8);}
  if(e.hp<e.maxhp)hpbar(e.x,e.y-(big?64:54)*s-8,Math.max(28,e.r*2.2),e.hp/e.maxhp,'#ff5a4a');
@@ -536,9 +552,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function startBattle(){wake(true);
  scr.style.display='none';
  const L=S.level||1,lv=L-1;
- B={L,lv,last:4+(lv%7),theme:lv%4,dif:L===1?.45:L===2?.5:L===3?.6:L===4?.75:L===5?.9:1,cm:1,hm:Math.pow(1.13,lv)*(1+.012*lv*lv),dm:1,units:[],enemies:[],proj:[],fx:[],txt:[],sup:Math.round(70*(1+heroSum('start'))),wave:1,phase:'banner',bt:2,queue:[],st:0,
+ B={race:lv%RACES.length,L,lv,last:4+(lv%7),theme:lv%4,dif:L===1?.45:L===2?.5:L===3?.6:L===4?.75:L===5?.9:1,cm:1,hm:Math.pow(1.13,lv)*(1+.012*lv*lv),dm:1,units:[],enemies:[],proj:[],fx:[],txt:[],sup:Math.round(70*(1+heroSum('start'))),wave:1,phase:'banner',bt:2,queue:[],st:0,
     wallMax:Math.round((250+15*(S.lvl-1))*(1+heroSum('wall'))),kills:0,t:0,sel:'archer',av:{archer:'base',knight:'base'},over:false,toast:null,toastT:0,shake:0,hurt:0,mx:-1,my:-1};
- B.wall=B.wallMax;toast('Ниво '+L+' · '+THEMES[lv%4].name+' · '+B.last+' вълни');
+ B.wall=B.wallMax;toast('Ниво '+L+' · '+THEMES[lv%4].name+' · '+B.last+' вълни · '+RACES[B.race].n);
  [S.sel,S.sel2].forEach((i,slot)=>{if(i>=0&&S.owned.includes(i)&&(slot===0||i!==S.sel))B.units.push(mkHero(slot,i));});
 }
 function genWave(w){
