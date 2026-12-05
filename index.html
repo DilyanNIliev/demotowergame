@@ -111,7 +111,7 @@ const ELEM={
 };
 const ARC={tunic:['#d2b684','#8a7048','#54422a'],pants:'#6a5030',boot:'#4a3420',hair:'#8a5a2e',col:'#d9a441',bow:null,pauld:'strap'};
 const IMG={};
-const ASSET_V=34; // увеличавай при смяна на картинките, за да не се държи старият кеш
+const ASSET_V=35; // увеличавай при смяна на картинките, за да не се държи старият кеш
 function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.jpg?v='+ASSET_V;}return IMG[k];}
 /* Спрайтове на стрелците (изглед отгоре): assets/sprite_<ключ>_f1..f4.png + _arrow.png
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
@@ -629,6 +629,9 @@ function update(dt){
   if(e.dot>0){e.dot-=dt;e.dacc=(e.dacc||0)+dt;if(e.dacc>=.5){e.dacc-=.5;dmgEnemy(e,e.dotD*.5,null,e.dotRgb==='110,255,70'?DCOL.poison:DCOL.fire);}}
   if(e.dead)continue;
   let bl=null;for(const u of B.units){const ln=u.lane!==undefined?u.lane:u.col;if((ln===e.col||(u.guard&&Math.abs(ln-e.col)<=u.guard))&&(!bl||u.y<bl.y))bl=u;}
+  /* Провокация: рицар в съседна лента привлича врага — той се отклонява към него, спира и го бие */
+  let tk=null,td=1e9;for(const u of B.units){if(u.kind!=='knight'||u.hero)continue;const dx=Math.abs(u.x-e.x);if(dx<=GAP*1.25&&e.y>=u.y-190&&e.y<u.y-20&&dx<td){td=dx;tk=u;}}
+  if(tk&&(!bl||tk.y<=bl.y+4||bl.y>e.y+40)){bl=tk;const dx=tk.x-e.x;if(Math.abs(dx)>3)e.x+=Math.sign(dx)*Math.min(Math.abs(dx),70*dt);}
   const stop=bl?bl.y-30-e.r:WALL_Y-e.r;
   if(e.y<stop){e.moving=true;e.y=Math.min(stop,e.y+e.sp*(e.slow>0?.55:1)*dt);e.ph+=dt*e.sp*.2;if(Math.random()<dt*3)puff(e.x,e.y+16,1);}
   else{e.blocked=true;e.cd-=dt;if(e.cd<=0){e.cd=e.ai;e.atk=.25;
