@@ -68,8 +68,9 @@ function img(k){if(!IMG[k]){IMG[k]=new Image();IMG[k].src='assets/archer_'+k+'.j
    f1 покой · f2 вади стрела · f3 опъва лъка · f4 пуска. Ключове: base, lightning, fire, ice, poison.
    Листове се режат с: python3 tools/slice_sheet.py */
 const SPR_KEYS=['base','lightning','fire','ice','poison'],SPR_FR=['f1','f2','f3','f4','arrow'];
-const SPRI={};for(const k of SPR_KEYS)for(const f of SPR_FR){const i=new Image();i.src=`assets/sprite_${k}_${f}.png`;SPRI[k+'_'+f]=i;}
-const SPRP={"base_f1":[0.442,0.389],"base_f2":[0.408,0.398],"base_f3":[0.314,0.478],"base_f4":[0.33,0.482],"lightning_f1":[0.446,0.367],"lightning_f2":[0.383,0.382],"lightning_f3":[0.32,0.484],"lightning_f4":[0.299,0.483],"fire_f1":[0.46,0.363],"fire_f2":[0.409,0.381],"fire_f3":[0.319,0.477],"fire_f4":[0.346,0.48],"ice_f1":[0.457,0.361],"ice_f2":[0.411,0.376],"ice_f3":[0.325,0.475],"ice_f4":[0.343,0.477],"poison_f1":[0.442,0.389],"poison_f2":[0.408,0.398],"poison_f3":[0.314,0.478],"poison_f4":[0.33,0.482]};
+const FWD=['n1','n2','n5'];const SPRI={};for(const k of SPR_KEYS)for(const f of FWD){const i=new Image();i.src=`assets/sprite_${k}_${f}.png`;SPRI[k+'_'+f]=i;}
+for(const k of SPR_KEYS)for(const f of SPR_FR){const i=new Image();i.src=`assets/sprite_${k}_${f}.png`;SPRI[k+'_'+f]=i;}
+const SPRP={'n1':[.49,.4],'n2':[.49,.43],'n5':[.47,.46],"base_f1":[0.442,0.389],"base_f2":[0.408,0.398],"base_f3":[0.314,0.478],"base_f4":[0.33,0.482],"lightning_f1":[0.446,0.367],"lightning_f2":[0.383,0.382],"lightning_f3":[0.32,0.484],"lightning_f4":[0.299,0.483],"fire_f1":[0.46,0.363],"fire_f2":[0.409,0.381],"fire_f3":[0.319,0.477],"fire_f4":[0.346,0.48],"ice_f1":[0.457,0.361],"ice_f2":[0.411,0.376],"ice_f3":[0.325,0.475],"ice_f4":[0.343,0.477],"poison_f1":[0.442,0.389],"poison_f2":[0.408,0.398],"poison_f3":[0.314,0.478],"poison_f4":[0.33,0.482]};
 /* Скелет на стрелеца в профил (кадри f3/f4), координати в пиксели на кадъра. Виж docs/archer_rig.png.
    sS/sE/sH = рамо, лакът, ръка на теглещата ръка; bS/bE/bH = на ръката с лъка. anchors = точки, които не се мърдат. */
 const RIG={sS:[40,72],sE:[8,82],sH:[82,78],sF:[45,82],bE:[140,76],
@@ -125,17 +126,20 @@ function drawArcherSprite(k,x,y,s,flash,t,u,aim,atk,c){
  let al=-Math.PI/2;if(u&&u.tx!==undefined&&aim>.05)al=Math.max(-2.9,Math.min(-.25,Math.atan2(u.ty-y,u.tx-x)));
  let fa=al;
  if(u&&u.tx!==undefined){if(u.fa===undefined)u.fa=al;else{let d=al-u.fa;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;u.fa+=d*.3;}fa=u.fa;}
+// 3 позиции: ляво / напред / дясно (+ начална позиция напред)
+ let dir=0;if(u&&u.tx!==undefined&&aim>.05){const an=Math.atan2(u.tx-x,y-u.ty);dir=an<-.3?-1:an>.3?1:0;}
  const a=Math.min(1,atk/.25),side_=aim>=.65,frame=aim<.2?'f1':side_?'f3':'f2';
  let im=SPRI[k+'_'+frame],pv=SPRP[k+'_'+frame],top=frame==='f1'||frame==='f2';
  if(side_){const B=BAKE[k]||bakeSide(k);
   const c0=Math.min(.5,.25*((u&&u.rate)||1)),q=Math.max(0,Math.min(1,(c-c0)/(1-c0)));
-  if(atk>0){im=B.rel[Math.min(NREL,Math.round((1-a)*NREL))];pv=[B.px/im.width,B.py/im.height];top=false;}
+  const nf=n=>SPRI[k+'_'+n],fw=dir===0&&nf('n1').naturalWidth&&nf('n2').naturalWidth&&nf('n5').naturalWidth;
+  if(fw&&atk>0){const n=a>.5?'n1':'n5';im=nf(n);pv=SPRP[n];top=true;}
+  else if(fw&&q>=.52){const n=q<.85?'n1':'n2';im=nf(n);pv=SPRP[n];top=true;}
+  else if(atk>0){im=B.rel[Math.min(NREL,Math.round((1-a)*NREL))];pv=[B.px/im.width,B.py/im.height];top=false;}
   else if(q<.28){im=B.r1[Math.min(NR,Math.round(q/.28*NR))];pv=[B.p1[0]/im.width,B.p1[1]/im.height];top=true;}
   else if(q<.52){im=B.r2[Math.min(NR,Math.round((q-.28)/.24*NR))];pv=[B.p2[0]/im.width,B.p2[1]/im.height];top=true;}
   else{im=B.draw[Math.min(NDRAW,Math.round((q-.52)/.48*NDRAW))];pv=[B.px/im.width,B.py/im.height];top=false;}}
  const ks=.34,w=im.width||im.naturalWidth,h=im.height||im.naturalHeight,br=1+Math.sin(t*2.4+x*.05)*.012;
- // 3 позиции: ляво / напред / дясно (+ начална позиция напред)
- let dir=0;if(u&&u.tx!==undefined&&aim>.05){const an=Math.atan2(u.tx-x,y-u.ty);dir=an<-.3?-1:an>.3?1:0;}
  let side=dir<0?-1:1,tilt=dir===0?-.5:-.12;
  const rot=dir*.62;
  ctx.save();ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,y+17*s,25*s,9*s,0,0,TAU);ctx.fill();
